@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [1.4.0] — Sin publicar
+## [1.4.0] — 2026-11-28
 
 ### Añadido
 - **Finanzas de EasiAcc** (FIN-01): ingresos por suscripciones verificadas en Mercado Pago, reembolsos y contracargos
@@ -22,7 +22,7 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 - Empresas archivadas responden `403 tenant_archived` y no aparecen al elegir empresa.
 - El webhook de Mercado Pago registra la fecha del reembolso o contracargo.
 
-## [1.3.0] — Sin publicar
+## [1.3.0] — 2026-11-28 (publicada junto con 1.4.0)
 
 ### Añadido
 - **Perfiles de negocio y arquitectura modular** (MOD-01, migración `c08000000001`): 18 giros comerciales
