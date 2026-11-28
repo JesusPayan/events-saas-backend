@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [1.4.0] — Sin publicar
+
+### Añadido
+- **Finanzas de EasiAcc** (FIN-01): ingresos por suscripciones verificadas en Mercado Pago, reembolsos y contracargos
+  como movimientos separados, egresos propios capturados, flujo neto registrado por moneda, filtros, paginación y CSV.
+- **Finanzas de cada empresa**: pagos de clientes confirmados (con evento y contrato), suscripción a EasiAcc como egreso
+  sin duplicados, egresos con evento opcional, correcciones con motivo e historial, anulación, saldo por cobrar separado.
+- Permisos `finance.read`/`finance.manage` (owner y admin) y `platform.finance.read|manage`, `platform.orgs.archive|restore` (dueño).
+- **Administración de empresas** (TEN-ADM): detalle con estado y suscripción, archivado (baja lógica) y restauración,
+  motivo y actor del último cambio, filtro de archivadas, bloqueo de archivado con renovación automática.
+- Migración aditiva `c09000000001`. Documentación en `docs/finance/`, `docs/operations/MIGRATION-v1.4.0.md`,
+  `docs/qa/FIN-01-TEST-RESULTS.md` y `docs/project/LAUNCH-FINDINGS-v1.4.0.md`.
+
+### Cambiado
+- Desactivar (suspender) una empresa exige motivo. Repetir el mismo estado responde `200` con `changed: false`.
+- Empresas archivadas responden `403 tenant_archived` y no aparecen al elegir empresa.
+- El webhook de Mercado Pago registra la fecha del reembolso o contracargo.
+
 ## [1.3.0] — Sin publicar
 
 ### Añadido

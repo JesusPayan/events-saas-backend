@@ -109,7 +109,8 @@ def tenant_permission(permission):
                     return jsonify(error='forbidden'), 403
             tenant_status = db.session.scalar(select(Tenant.status).where(Tenant.id == tenant_id))
             if tenant_status != 'active':
-                return jsonify(error='tenant_suspended'), 403
+                # Aplica también a sesiones emitidas antes del cambio: se evalúa en cada petición.
+                return jsonify(error='tenant_archived' if tenant_status == 'archived' else 'tenant_suspended'), 403
             # MOD-01: módulo habilitado y dentro del plan (lecturas siempre permitidas
             # para conservar el acceso a datos históricos).
             from app.modules_registry import module_for_endpoint

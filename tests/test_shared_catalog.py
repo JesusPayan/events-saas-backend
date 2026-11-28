@@ -59,7 +59,8 @@ def test_only_marked_published_offers_are_shared(seeded):
     with client.application.app_context():
         bootstrap_owner("red-root@example.test")
     h_root = login(client, "red-root@example.test")
-    client.patch(f"/api/v1/platform/organizations/{tenant_a}/status", json={"status": "suspended"}, headers=h_root)
+    client.patch(f"/api/v1/platform/organizations/{tenant_a}/status", json={"status": "suspended", "reason": "Revisión"},
+                 headers=h_root)
     assert _network(client, h_b) == []
 
 

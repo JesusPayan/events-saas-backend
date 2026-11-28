@@ -30,6 +30,8 @@ class MPPayment(db.Model):
     amount = db.Column(db.Numeric(14,2), nullable=False)
     currency = db.Column(db.String(3), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    # FIN-01: fecha en que se registró el reembolso o contracargo (NULL antes de v1.4.0).
+    reversed_at = db.Column(db.DateTime, nullable=True)
 
 
 class MPReconciliationIssue(db.Model):
