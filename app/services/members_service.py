@@ -34,6 +34,8 @@ OWNER_PERMISSIONS = (
     "quotes.create", "quotes.read",
     "contracts.create", "contracts.read", "contracts.update",
     "catalog.read", "catalog.manage",
+    # FIN-01: finanzas de la empresa (consulta y registro por separado).
+    "finance.read", "finance.manage",
 )
 
 ROLE_TEMPLATES = {

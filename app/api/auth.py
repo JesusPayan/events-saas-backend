@@ -250,9 +250,11 @@ def reset_password():
 @authenticate
 def me():
     memberships = db.session.scalars(
-        select(Membership).where(
+        select(Membership).join(Tenant, Tenant.id == Membership.tenant_id).where(
             Membership.user_id == g.user.id,
-            Membership.status == "active"
+            Membership.status == "active",
+            # TEN-ADM: las empresas archivadas no se ofrecen al elegir empresa.
+            Tenant.status != "archived",
         )
     ).all()
 

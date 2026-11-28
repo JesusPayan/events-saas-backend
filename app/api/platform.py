@@ -184,16 +184,28 @@ def create_organization():
     return jsonify(organization=svc.organization_dict(tenant), invite_url=url, email_sent=sent), 201
 
 
-@bp.patch("/platform/organizations/<int:tenant_id>/status")
+@bp.get("/platform/organizations/<int:tenant_id>")
 @platform_permission("platform.orgs.manage")
+def organization_detail(tenant_id):
+    try:
+        return jsonify(organization=svc.organization_detail(tenant_id)), 200
+    except PlatformError as exc:
+        return _error(exc)
+
+
+@bp.patch("/platform/organizations/<int:tenant_id>/status")
+@platform_permission("platform.orgs.manage", "platform.orgs.archive", "platform.orgs.restore")
 def set_organization_status(tenant_id):
+    """TEN-ADM: activar, desactivar (suspender), archivar (baja lógica) o restaurar.
+    Cada transición exige su propio permiso; repetir el mismo estado es seguro."""
     try:
         body = _body()
         _only(body, {"status", "reason"}, required=("status",))
-        tenant = svc.set_organization_status(g.user.id, tenant_id, body["status"], body.get("reason"))
+        tenant, changed = svc.set_organization_status(g.user.id, tenant_id, body["status"], body.get("reason"),
+                                                      permissions=g.platform_permissions)
     except PlatformError as exc:
         return _error(exc)
-    return jsonify(organization=svc.organization_dict(tenant)), 200
+    return jsonify(organization=svc.organization_dict(tenant), changed=changed), 200
 
 
 @bp.get("/platform/audit")

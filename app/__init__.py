@@ -363,6 +363,8 @@ def create_app(config_override=None):
     # MOD-01: giros comerciales, módulos y onboarding
     from app.api.modules import bp as modules_bp
     app.register_blueprint(modules_bp, url_prefix='/api/v1')
+    from app.api.finance import bp as finance_bp
+    app.register_blueprint(finance_bp, url_prefix='/api/v1')
     # ==============================================
     # 10. INICIALIZAR EXTENSIONES
     # ==============================================
