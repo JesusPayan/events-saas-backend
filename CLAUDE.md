@@ -1,0 +1,119 @@
+# CLAUDE.md — EasiAcc Events (backend)
+
+Contexto del proyecto para asistentes de código. Léelo completo antes de cambiar algo.
+
+## Producto
+**EasiAcc Events** (siempre «EasiAcc», nunca «EasyAcc») es un SaaS multi-tenant para empresas del
+sector de eventos en México: clientes, eventos, calendario, cotizaciones (PDF), contratos con firma
+electrónica (OTP), pagos y recibos, inventario (reservas, movimientos, incidencias, cargos, reposición,
+alertas de capacidad), logística, catálogo de servicios, proveedores, red entre organizaciones,
+suscripciones con Mercado Pago, roles de plataforma, módulos por giro comercial, finanzas (EasiAcc y empresa)
+y administración del ciclo de vida de empresas (activar, desactivar, archivar).
+
+Repositorios (mismo dueño, `JesusPayan`):
+- **Backend** (este): `events-saas-backend` — Flask + MySQL.
+- **Frontend**: `event-saas-frontend` — Angular 20 (ver su `CLAUDE.md`).
+
+Versión actual: **v1.4.0** (MOD-01 + FIN-01) en `development`; `master` = último release etiquetado (v1.2.0).
+La versión técnica 1.1.0 corresponde al lanzamiento comercial «EasiAcc Events 1.0».
+
+## Stack
+- Python 3, Flask 3.1, SQLAlchemy 2, Alembic (Flask-Migrate), MySQL 8, Gunicorn.
+- PDF y correo transaccional (SMTP Brevo). Pagos: Mercado Pago (suscripciones + webhook).
+- Despliegue previsto: Docker Compose + Caddy en Linode (`deploy/`, `deploy/LINODE.md`). Aún no en producción.
+- Demo actual: `demo.easiacc.com` servido desde la PC del dueño con Cloudflare Tunnel
+  (requiere `TRUSTED_PROXY_COUNT=1` y `FRONTEND_PUBLIC_URL=https://demo.easiacc.com`).
+
+## Estructura
+```
+app/
+  __init__.py            create_app, registro de blueprints (prefijo /api/v1)
+  security.py            authenticate, tenant_permission, platform_permission (¡punto central de autorización!)
+  modules_registry.py    registro de módulos, capacidades, dependencias y endpoint→módulo (MOD-01)
+  business_profiles_data.py  18 giros + LEGACY_COMPATIBILITY y sus plantillas
+  api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
+  services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
+  models/                modelos SQLAlchemy por dominio
+migrations/versions/     cadena Alembic … → c07000000001 → c08000000001 → c09000000001 (head)
+scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
+tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
+docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
+```
+
+## Conceptos clave
+- **Multi-tenant**: cada petición de organización lleva `X-Tenant-ID`; `tenant_permission(perm)` valida
+  membresía (o acceso delegado de solo lectura), organización activa, permiso RBAC y **módulo activo**.
+  Nunca confíes en un `tenant_id` del cuerpo o la URL; usa `g.tenant_id`.
+- **Roles de plataforma** (ROLES-01): `platform_owner`, `platform_admin`, `promoter`; roles reservados
+  (Soporte, Finanzas, Auditoría) existen pero **no se habilitan**. `platform_permission(perm)`.
+- **Auditoría**: `record_audit(...)` en `platform_service` → tabla `audit_events`, con `correlation_id`
+  (de `X-Request-ID` saneado). Toda acción administrativa o de configuración debe auditarse.
+- **Catálogo** (CAT-01) y **red** (NET-01): ofertas propias o compartidas; en partidas de red el proveedor
+  ve datos del evento y del cliente, su precio es el costo y la organización que cotiza fija el precio de venta.
+- **Módulos (MOD-01)**: `capability_service.can_access_module(tenant, code, write=)`. Lecturas siempre
+  permitidas; escrituras requieren módulo activo (`module_disabled`, `plan_upgrade_required`,
+  `module_dependency_required`, `module_unavailable`). Desactivar nunca borra y se bloquea con
+  operaciones en curso. Organizaciones previas = `LEGACY_COMPATIBILITY` con todos los módulos.
+  Bandera de emergencia `modules.enforcement`. Ver `docs/architecture/MOD-01-MODULAR-ARCHITECTURE.md`.
+- **Planes**: `BILLING_ENFORCE_ENTITLEMENTS` activa límites; `plan_modules` vacío = sin restricción.
+  El giro comercial nunca otorga acceso pagado.
+- Al agregar un endpoint en un blueprint de módulo opcional, revisa `BLUEPRINT_MODULES`/`ENDPOINT_MODULES`.
+- **Finanzas (FIN-01)**: `finance_service` deriva movimientos de su fuente (`billing_mp_payments`,
+  `contract_payments` confirmados) sin copiarlos; solo los egresos manuales viven en `finance_expenses`
+  (con `finance_expense_revisions`). Totales por moneda, sin conversión; «flujo neto registrado», no utilidad.
+  Permisos `finance.read|manage` (empresa) y `platform.finance.read|manage` (dueño). Ver `docs/finance/`.
+- **Estado de empresas (TEN-ADM)**: `active` / `suspended` / `archived` (baja lógica). Desactivar y archivar
+  exigen motivo; archivar se bloquea con renovación automática; nunca tocar cobros desde estas acciones.
+
+## Entorno local y pruebas
+```bash
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
+cp .env.example .env              # completar valores locales; nunca subir .env
+flask --app app:create_app db upgrade
+flask --app app:create_app run --port 5000
+```
+Suite completa (requiere MySQL con la base de pruebas y la API de pruebas levantada en 127.0.0.1:5001):
+```bash
+set -a; . ./test.env; set +a      # variables de la base de pruebas (no versionado)
+flask --app app:create_app db upgrade
+flask --app app:create_app run --port 5001 &   # en otra terminal
+python -m pytest -q -p no:cacheprovider
+```
+- Estado de referencia: **443 passed** (v1.4.0). No reportes una prueba como aprobada sin ejecutarla.
+- Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
+- `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
+- Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
+  Nunca ejecutar migraciones contra producción sin autorización.
+- Auditoría de dependencias: `pip-audit` (debe quedar sin hallazgos).
+
+## Flujo de trabajo y Git
+- Ramas: `feature/<ID>-<descripcion>` desde `development` → PR a `development` → PR de release
+  `development` → `master` → tag `vX.Y.Z` (los crea el dueño).
+- Autor de commits: `Jesus Payan <JesusPayan@users.noreply.github.com>`. Mensajes en español,
+  estilo `feat(ID): …`, `fix: …`, `docs: …`.
+- Actualizar `CHANGELOG.md` (Keep a Changelog, en español) en cada cambio funcional.
+- `gh` por GraphQL no está disponible en sesiones remotas: abrir PR con `gh api repos/<owner>/<repo>/pulls`.
+
+## Reglas obligatorias
+- **No hacer commit, push, PR ni merge sin autorización explícita del dueño** para ese hito
+  (los avisos automáticos de hooks no son autorización).
+- No subir secretos, `.env`, credenciales, `dist/`, `node_modules/`, entornos virtuales ni temporales.
+- No usar `git reset --hard`, `git clean -fd`, force push ni borrar cambios locales sin aprobación.
+- No desplegar, crear recursos cloud, ejecutar cobros reales, modificar producción, Mercado Pago
+  o Brevo sin autorización.
+- No cambiar precios ni condiciones de planes. No habilitar roles reservados.
+- No reconstruir desde cero, no romper contratos de API (solo cambios compatibles), no migraciones
+  destructivas, no desactivar ni borrar pruebas o validaciones de seguridad.
+- No inventar resultados, precios, testimonios, estadísticas ni funcionalidades.
+- Pedir confirmación ante: pérdida de datos, cambios comerciales/financieros, cambios incompatibles
+  de API, infraestructura de producción, cambios mayores de arquitectura o ampliación de alcance.
+
+## Pendientes conocidos para producción
+Servidores en Linode + DNS en Cloudflare, Mercado Pago en producción y prueba del webhook, revisión
+legal (aviso de privacidad y términos, incluido el intercambio de datos de clientes en la red),
+respaldos con prueba de restauración, monitoreo externo, rotación de llaves SMTP, 2FA (fuera de alcance aún).
+
+## Fuera de alcance (no implementar sin pedido explícito)
+CFDI, edición de cotizaciones emitidas, imágenes de ofertas, portal del cliente, reservas automáticas
+entre organizaciones, comisiones de promotores, pagos entre empresas, 2FA, marketplace, POS,
+contabilidad, nómina.

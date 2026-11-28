@@ -35,6 +35,11 @@ PLATFORM_ROLE_PERMISSIONS = {
         "platform.roles.manage_admins", "platform.roles.manage_promoters",
         "platform.roles.transfer_owner", "platform.plans.manage", "platform.orgs.manage",
         "platform.billing.operate", "platform.catalog.manage", "platform.audit.read",
+        # MOD-01: activación progresiva (feature flags).
+        "platform.flags.manage",
+        # FIN-01 / TEN-ADM: finanzas de EasiAcc y baja lógica de empresas (solo el dueño).
+        "platform.finance.read", "platform.finance.manage",
+        "platform.orgs.archive", "platform.orgs.restore",
     }),
     "platform_admin": frozenset({
         "platform.roles.manage_promoters", "platform.orgs.manage", "platform.billing.operate",
@@ -80,8 +85,24 @@ def _client_ip():
         return None
 
 
+def _correlation_id():
+    try:
+        from flask import g
+        if not hasattr(g, "correlation_id"):
+            import uuid
+            import re
+            supplied = re.sub(r"[^A-Za-z0-9_.-]", "", request.headers.get("X-Request-ID") or "")[:64]
+            g.correlation_id = supplied or uuid.uuid4().hex
+        return g.correlation_id
+    except RuntimeError:
+        return None
+
+
 def record_audit(actor_id, action, *, tenant_id=None, target_type=None, target_id=None,
                  details=None, commit=False):
+    correlation = _correlation_id()
+    if correlation:
+        details = {**(details or {}), "correlation_id": correlation}
     db.session.add(AuditEvent(
         actor_user_id=actor_id, action=action, scope_type="tenant" if tenant_id else "platform",
         tenant_id=tenant_id, target_type=target_type,
@@ -396,8 +417,11 @@ def list_organizations(*, search=None, status=None, page=1, per_page=20):
     if search:
         like = f"%{search.strip()}%"
         query = query.where(or_(Tenant.name.like(like), Tenant.slug.like(like)))
-    if status in ("active", "suspended"):
+    if status in ("active", "suspended", "archived"):
         query = query.where(Tenant.status == status)
+    else:
+        # Las empresas archivadas solo aparecen con su filtro.
+        query = query.where(Tenant.status != "archived")
     result = db.paginate(query, page=page, per_page=per_page, error_out=False)
     ids = [t.id for t in result.items]
     counts = dict(db.session.execute(select(Membership.tenant_id, func.count(Membership.id)).where(
@@ -426,6 +450,8 @@ def create_organization(actor_id, name, slug, owner_email):
     db.session.flush()
     from app.services.members_service import ensure_owner_role
     ensure_owner_role(tenant.id)
+    from app.services.capability_service import initialize_tenant
+    initialize_tenant(tenant.id)
     token = secrets.token_urlsafe(32)
     days = int(current_app.config.get("INVITATION_TTL_DAYS", 7))
     from app.services.members_service import _token_hash as member_token_hash
@@ -443,22 +469,136 @@ def create_organization(actor_id, name, slug, owner_email):
     return tenant, inv, token
 
 
-def set_organization_status(actor_id, tenant_id, status, reason):
-    if status not in ("active", "suspended"):
+ORG_STATUSES = ("active", "suspended", "archived")
+_RENEWING = ("active", "trialing", "past_due", "paused", "incomplete")
+
+
+def _latest_subscription(tenant_id):
+    from app.models.billing import TenantSubscription
+    return db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id)
+                             .order_by(TenantSubscription.created_at.desc(), TenantSubscription.id.desc()).limit(1))
+
+
+def renewal_active(sub):
+    """Cobro automático vigente: suscripción del proveedor sin cancelar."""
+    return bool(sub is not None and sub.provider and sub.status in _RENEWING and sub.canceled_at is None)
+
+
+def subscription_summary(sub):
+    if sub is None:
+        return None
+    from app.models.billing import BillingPlan, BillingPlanPrice
+    plan = db.session.execute(select(BillingPlan.name, BillingPlanPrice.amount, BillingPlanPrice.currency,
+                                     BillingPlanPrice.billing_interval).join(
+        BillingPlanPrice, BillingPlanPrice.plan_id == BillingPlan.id).where(
+        BillingPlanPrice.id == sub.plan_price_id)).first()
+    iso = lambda d: d.isoformat() if d else None  # noqa: E731
+    return {
+        "id": sub.id, "status": sub.status, "provider": sub.provider,
+        "plan": plan.name if plan else None, "amount": str(plan.amount) if plan else None,
+        "currency": plan.currency if plan else None, "interval": plan.billing_interval if plan else None,
+        "current_period_end": iso(sub.current_period_end), "canceled_at": iso(sub.canceled_at),
+        "renews_automatically": renewal_active(sub),
+    }
+
+
+def _actions(tenant, sub):
+    """Acciones disponibles y su efecto sobre la suscripción (ninguna toca cobros)."""
+    blocked = None
+    if renewal_active(sub):
+        blocked = "subscription_renewal_active"
+    effect = ("La suscripción no se modifica: no se emiten reembolsos ni se cancelan cobros. "
+              + ("Tiene renovación automática activa." if renewal_active(sub) else ""))
+    return {
+        "suspend": {"allowed": tenant.status == "active", "requires_reason": True, "effect": effect.strip()},
+        "activate": {"allowed": tenant.status == "suspended", "requires_reason": False, "effect": effect.strip()},
+        "archive": {"allowed": tenant.status in ("active", "suspended") and blocked is None,
+                    "blocked_reason": blocked if tenant.status != "archived" else None,
+                    "requires_reason": True, "effect": effect.strip()},
+        "restore": {"allowed": tenant.status == "archived", "requires_reason": True,
+                    "effect": "Vuelve a quedar activa; la suscripción conserva su estado."},
+    }
+
+
+def organization_detail(tenant_id):
+    tenant = db.session.get(Tenant, tenant_id)
+    if tenant is None:
+        raise PlatformError("organization_not_found", 404)
+    members = db.session.scalar(select(func.count(Membership.id)).where(
+        Membership.tenant_id == tenant_id, Membership.status == "active")) or 0
+    sub = _latest_subscription(tenant_id)
+    data = organization_dict(tenant, members=members, subscription=sub.status if sub else None)
+    emails = _emails({tenant.status_changed_by} - {None})
+    owners = db.session.scalars(select(User.email).join(Membership, Membership.user_id == User.id).join(
+        Role, Role.id == Membership.role_id).where(
+        Membership.tenant_id == tenant_id, Membership.status == "active", Role.name == "owner")).all()
+    data.update({
+        "timezone": tenant.timezone, "owners": list(owners),
+        "status_reason": tenant.status_reason,
+        "status_changed_at": tenant.status_changed_at.isoformat() if tenant.status_changed_at else None,
+        "status_changed_by": emails.get(tenant.status_changed_by),
+        "archived_at": tenant.archived_at.isoformat() if tenant.archived_at else None,
+        "subscription": subscription_summary(sub), "actions": _actions(tenant, sub),
+    })
+    return data
+
+
+# Transiciones permitidas → (estado nuevo, permiso requerido, acción de auditoría, motivo obligatorio).
+_TRANSITIONS = {
+    ("active", "suspended"): ("platform.orgs.manage", "organization.suspend", True),
+    ("suspended", "active"): ("platform.orgs.manage", "organization.activate", False),
+    ("active", "archived"): ("platform.orgs.archive", "organization.archive", True),
+    ("suspended", "archived"): ("platform.orgs.archive", "organization.archive", True),
+    ("archived", "active"): ("platform.orgs.restore", "organization.restore", True),
+}
+
+
+def set_organization_status(actor_id, tenant_id, status, reason, *, permissions=None):
+    """Cambia el estado administrativo. Es independiente de la suscripción y de las cuentas
+    personales: las demás empresas de cada miembro no se ven afectadas. Un reintento con el
+    mismo estado destino no cambia nada (``changed=False``)."""
+    if status not in ORG_STATUSES:
         raise PlatformError("invalid_status", 422)
     if reason is not None and (not isinstance(reason, str) or len(reason) > 500):
         raise PlatformError("invalid_reason", 422)
-    tenant = db.session.scalar(select(Tenant).where(Tenant.id == tenant_id).with_for_update())
-    if tenant is None:
-        raise PlatformError("organization_not_found", 404)
-    if tenant.status == status:
-        raise PlatformError("status_unchanged", 409)
-    previous, tenant.status = tenant.status, status
-    record_audit(actor_id, "organization.suspend" if status == "suspended" else "organization.activate",
-                 tenant_id=tenant.id, target_type="tenant", target_id=tenant.id,
-                 details={"previous": previous, "status": status, "reason": (reason or "").strip() or None})
-    db.session.commit()
-    return tenant
+    reason = (reason or "").strip() or None
+    try:
+        tenant = db.session.scalar(select(Tenant).where(Tenant.id == tenant_id).with_for_update())
+        if tenant is None:
+            raise PlatformError("organization_not_found", 404)
+        if tenant.status == status:
+            db.session.rollback()
+            return tenant, False
+        rule = _TRANSITIONS.get((tenant.status, status))
+        if rule is None:
+            raise PlatformError("invalid_transition", 409, current=tenant.status)
+        permission, action, needs_reason = rule
+        if permissions is not None and permission not in permissions:
+            raise PlatformError("forbidden", 403)
+        if needs_reason and (reason is None or len(reason) < 3):
+            raise PlatformError("reason_required", 422)
+        sub = _latest_subscription(tenant.id)
+        if status == "archived" and renewal_active(sub):
+            # Sin una regla comercial aprobada, no se archiva con cobro automático vigente.
+            raise PlatformError("subscription_renewal_active", 409, subscription=subscription_summary(sub))
+        previous = tenant.status
+        tenant.status = status
+        tenant.status_reason = reason
+        tenant.status_changed_at = now()
+        tenant.status_changed_by = actor_id
+        tenant.archived_at = now() if status == "archived" else None
+        record_audit(actor_id, action, tenant_id=tenant.id, target_type="tenant", target_id=tenant.id,
+                     details={"previous": previous, "status": status, "reason": reason, "result": "applied",
+                              "subscription_status": sub.status if sub else None})
+        db.session.commit()
+        return tenant, True
+    except PlatformError as exc:
+        db.session.rollback()
+        if exc.code in ("subscription_renewal_active", "reason_required", "invalid_transition"):
+            record_audit(actor_id, "organization.status_rejected", tenant_id=tenant_id, target_type="tenant",
+                         target_id=tenant_id, details={"requested": status, "error": exc.code, "result": "rejected"},
+                         commit=True)
+        raise
 
 
 # ----------------------------------------------------------------------------
@@ -551,7 +691,7 @@ def delegated_tenants(user_id):
     rows = db.session.execute(select(TenantAccessGrant, Tenant).join(
         Tenant, Tenant.id == TenantAccessGrant.tenant_id).where(
         TenantAccessGrant.grantee_user_id == user_id, TenantAccessGrant.revoked_at.is_(None),
-        TenantAccessGrant.expires_at > now())).all()
+        TenantAccessGrant.expires_at > now(), Tenant.status != "archived")).all()
     return [{"id": t.id, "name": t.name, "slug": t.slug, "role": "delegated", "status": t.status,
              "purpose": g.purpose, "expires_at": g.expires_at.isoformat()} for g, t in rows]
 

@@ -18,7 +18,7 @@ class ContractPayment(db.Model):
     __tablename__ = "contract_payments"
 
     id = db.Column(
-        db.BigInteger,
+        db.BigInteger().with_variant(db.Integer, "sqlite"),
         primary_key=True,
         autoincrement=True,
     )

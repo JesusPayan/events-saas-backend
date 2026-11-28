@@ -4,7 +4,47 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Sin publicar]
+## [1.4.0] — Sin publicar
+
+### Añadido
+- **Finanzas de EasiAcc** (FIN-01): ingresos por suscripciones verificadas en Mercado Pago, reembolsos y contracargos
+  como movimientos separados, egresos propios capturados, flujo neto registrado por moneda, filtros, paginación y CSV.
+- **Finanzas de cada empresa**: pagos de clientes confirmados (con evento y contrato), suscripción a EasiAcc como egreso
+  sin duplicados, egresos con evento opcional, correcciones con motivo e historial, anulación, saldo por cobrar separado.
+- Permisos `finance.read`/`finance.manage` (owner y admin) y `platform.finance.read|manage`, `platform.orgs.archive|restore` (dueño).
+- **Administración de empresas** (TEN-ADM): detalle con estado y suscripción, archivado (baja lógica) y restauración,
+  motivo y actor del último cambio, filtro de archivadas, bloqueo de archivado con renovación automática.
+- Migración aditiva `c09000000001`. Documentación en `docs/finance/`, `docs/operations/MIGRATION-v1.4.0.md`,
+  `docs/qa/FIN-01-TEST-RESULTS.md` y `docs/project/LAUNCH-FINDINGS-v1.4.0.md`.
+
+### Cambiado
+- Desactivar (suspender) una empresa exige motivo. Repetir el mismo estado responde `200` con `changed: false`.
+- Empresas archivadas responden `403 tenant_archived` y no aparecen al elegir empresa.
+- El webhook de Mercado Pago registra la fecha del reembolso o contracargo.
+
+## [1.3.0] — Sin publicar
+
+### Añadido
+- **Perfiles de negocio y arquitectura modular** (MOD-01, migración `c08000000001`): 18 giros comerciales
+  con plantillas de módulos recomendados, registro de 16 módulos con dependencias y capacidades,
+  configuración por organización, módulos por plan (opcional) y bandera `modules.enforcement`.
+- `CapabilityService`: validación en servidor de cada escritura según el módulo
+  (`module_disabled`, `plan_upgrade_required`, `module_dependency_required`, `module_unavailable`).
+- Desactivación segura: nunca borra datos; se bloquea con operaciones en curso
+  (`module_has_active_operations`) o módulos dependientes.
+- API de onboarding (borrador, vista previa, completar idempotente) y administración de plataforma
+  (giros, plantillas versionadas, interruptor global, módulos por plan, banderas, adopción).
+- Filtro por giro en el catálogo de la red (`?business_type=`) y `supplier_business_types`.
+- Auditoría de giros, módulos, plantillas, planes y banderas con `correlation_id`.
+- Documentación: `docs/architecture/MOD-01-MODULAR-ARCHITECTURE.md`, `docs/api/MOD-01-API.md`,
+  `docs/security/MODULE-AUTHORIZATION.md`, `docs/operations/{MIGRATION,ROLLBACK}-v1.3.0.md`, `docs/qa/`, `docs/product/`.
+
+### Cambiado
+- Las organizaciones existentes quedan con perfil de compatibilidad y todos sus módulos activos (sin cambios visibles).
+- Las organizaciones nuevas inician con Contratos, Pagos y Catálogo hasta completar el asistente.
+- Partidas de inventario, catálogo o red en cotizaciones requieren el módulo activo.
+
+## [1.2.0] — 2026-11-27
 
 ### Seguridad
 - Dependencias actualizadas por vulnerabilidades conocidas (`pip-audit`): Flask 3.1.3, Werkzeug 3.1.9,
@@ -18,22 +58,30 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 - **Catálogo de productos y servicios** (CAT-01): categorías globales con subcategorías, proveedores por organización,
   ofertas con modalidad de precio y tipo de confirmación, partidas mixtas en cotizaciones con precio pendiente fuera
   del total, portal del proveedor y bloqueo de aceptación con pendientes.
-- Migración aditiva `c06000000001` y script `scripts.grant_platform_owner`.
 - **Catálogo compartido entre organizaciones** (NET-01, migración `c07000000001`): ofertas compartidas por elección,
   catálogo de la red, partidas de otra organización con costo y precio de venta, solicitudes recibidas con datos del
   evento y del cliente, confirmación exclusiva de la organización proveedora y auditoría.
+
+- Migraciones aditivas `c06000000001` y `c07000000001`; script `scripts.grant_platform_owner` para designar al primer
+  dueño de plataforma.
 
 ### Cambiado
 - Las organizaciones suspendidas responden `403 tenant_suspended`.
 - El panel global usa permisos de plataforma; `BILLING_OPERATOR_USER_IDS` se mantiene por compatibilidad.
 - `/auth/me` incluye `platform` y el estado de cada empresa; `/auth/permissions` incluye `provider_id`.
 
+## [1.1.2] — 2026-11-25
+
+Sin cambios en el backend; se publica con el mismo número que el frontend (el despliegue usa un único `RELEASE_TAG`).
+
+## [1.1.1] — 2026-11-25
+
 ### Documentación
 - `docs/PUESTA_EN_MARCHA.md`: pasos para correo transaccional, webhook de Mercado Pago, revisión legal, backups,
   restauración y monitoreo externo.
 - `deploy/LINODE.md` y ejemplos de configuración actualizados a `easiacc.com`, staging y `v1.1.0`.
 
-## [1.1.0] — EasiAcc Events 1.0 (versión candidata)
+## [1.1.0] — 2026-11-24 — EasiAcc Events 1.0
 
 ### Añadido
 - **Identidad EasiAcc Events** (BRAND-01, #45 / frontend#21): logos, favicon, manifiesto web, manual de marca

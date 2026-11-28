@@ -122,6 +122,10 @@ def register():
         )
         db.session.add(membership)
 
+        # MOD-01: módulos comunes y onboarding pendiente para la organización nueva.
+        from app.services.capability_service import initialize_tenant
+        initialize_tenant(tenant.id)
+
         # 6. Referido de un promotor (opcional; un código inválido no bloquea el alta)
         record_referral(tenant.id, email, referral_code)
 
@@ -246,9 +250,11 @@ def reset_password():
 @authenticate
 def me():
     memberships = db.session.scalars(
-        select(Membership).where(
+        select(Membership).join(Tenant, Tenant.id == Membership.tenant_id).where(
             Membership.user_id == g.user.id,
-            Membership.status == "active"
+            Membership.status == "active",
+            # TEN-ADM: las empresas archivadas no se ofrecen al elegir empresa.
+            Tenant.status != "archived",
         )
     ).all()
 

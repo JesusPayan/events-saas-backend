@@ -289,6 +289,9 @@ def reconcile_payment(payment_id):
             if status in ('refunded', 'charged_back'):
                 if existing.status != status:
                     existing.status = status
+                    # FIN-01: fecha efectiva del reverso para las finanzas (una sola vez).
+                    if existing.reversed_at is None:
+                        existing.reversed_at = utc_now()
                     sub = db.session.scalar(select(TenantSubscription).where(
                         TenantSubscription.provider == 'mercadopago',
                         TenantSubscription.provider_subscription_id == provider_id).with_for_update())
