@@ -14,6 +14,8 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?define DOMAIN en env/stack.env}
       ACME_EMAIL: ${ACME_EMAIL:?define ACME_EMAIL en env/stack.env}
+      # WEB-01: host de las páginas públicas (opcional; ver el bloque comentado en el Caddyfile).
+      WEBSITE_DOMAIN: ${WEBSITE_DOMAIN:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

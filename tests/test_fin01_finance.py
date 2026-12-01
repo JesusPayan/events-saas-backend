@@ -19,7 +19,10 @@ from app.services.contract_payment_service import confirm_payment, register_paym
 from tests.test_identity import client  # noqa: F401
 from tests.test_roles_catalog import audit_actions, grant, login, make_owner, new_event, owner
 
-TODAY = datetime.now(timezone.utc).date().isoformat()
+from zoneinfo import ZoneInfo
+
+# «Hoy» en la zona horaria de las empresas de prueba (America/Mazatlan), no en UTC.
+TODAY = datetime.now(ZoneInfo("America/Mazatlan")).date().isoformat()
 
 
 def me(client, h):
