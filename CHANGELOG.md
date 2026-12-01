@@ -4,6 +4,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Añadido
+- **Métricas SaaS de EasiAcc** (PLATFORM-ADV-01): `GET /api/v1/platform/metrics?month=YYYY-MM` con MRR, ARR, ARPU,
+  empresas que pagan, pruebas vigentes, MRR por plan, churn y conversión de pruebas del mes, LTV, CAC, cobrado neto,
+  egresos por categoría, flujo neto registrado, margen y serie de cobrado neto de 12 meses. Solo con
+  `platform.finance.read` (dueño). Sin datos suficientes el valor es `null`; nunca se estima.
+  Definiciones en `docs/finance/PLATFORM-ADV-01-METRICAS-SAAS.md`. Sin migración.
+
 ## [1.4.0] — 2026-11-28
 
 ### Añadido
