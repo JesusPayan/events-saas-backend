@@ -78,6 +78,10 @@ class InventoryItem(db.Model):
     server_default="0"
 )
 
+    # INV-ADV-02: minutos que el artículo queda ocupado antes y después de cada evento.
+    prep_minutes = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+    cleanup_minutes = db.Column(db.Integer, nullable=False, default=0, server_default="0")
+
     __table_args__ = (
         db.CheckConstraint(
     "quantity_unavailable >= 0",
@@ -142,4 +146,6 @@ db.CheckConstraint(
             ),
             "quantity_unavailable": self.quantity_unavailable,
                 "quantity_rentable": self.quantity_rentable,
+            "prep_minutes": self.prep_minutes or 0,
+            "cleanup_minutes": self.cleanup_minutes or 0,
         }

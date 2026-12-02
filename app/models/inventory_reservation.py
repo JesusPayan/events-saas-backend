@@ -50,6 +50,9 @@ class InventoryReservation(db.Model):
         server_default="reserved"
     )
 
+    # INV-ADV-02: apartado temporal (status "held") que deja de bloquear al vencer.
+    expires_at = db.Column(db.DateTime, nullable=True)
+
     created_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -95,6 +98,10 @@ class InventoryReservation(db.Model):
             "inventory_item_id": self.inventory_item_id,
             "quantity": self.quantity,
             "status": self.status,
+            "expires_at": (
+                self.expires_at.isoformat() + "Z"
+                if self.expires_at else None
+            ),
             "created_at": (
                 self.created_at.isoformat() + "Z"
                 if self.created_at else None

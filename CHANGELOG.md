@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Añadido
+- **Paquetes de inventario** (INV-ADV-01): paquetes con componentes que se reservan juntos en un evento en una sola
+  transacción, sin sobreventa (prueba concurrente en MySQL); disponibilidad del paquete según el componente más escaso,
+  liberación parcial o total y bloqueo de cambios de componentes con reservas activas.
+- **Tiempos de preparación y limpieza** por artículo (INV-ADV-02) que amplían el periodo ocupado entre eventos.
+- **Apartados temporales**: `hold_minutes` opcional al reservar, confirmación (`/confirm`) y tarea
+  `scripts.expire_inventory_holds`; un apartado vencido deja de bloquear de inmediato.
+- Migración aditiva `c11000000001`. Detalle en `docs/architecture/INV-ADV-01-02-PAQUETES-Y-DISPONIBILIDAD.md`.
+
 ## [1.4.0] — 2026-11-28
 
 ### Añadido

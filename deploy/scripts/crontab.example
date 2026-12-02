@@ -5,3 +5,5 @@
 5 9 * * * root cd /opt/eventos/deploy && flock -n /run/eventos-reconcile.lock docker compose --env-file env/stack.env exec -T backend python -m scripts.reconcile_mercadopago --apply >> /var/log/eventos-reconcile.log 2>&1
 # Prueba de restauración semanal (domingo) sobre el backup más reciente
 30 10 * * 0 root /opt/eventos/deploy/scripts/restore-check.sh "$(ls -1d /var/backups/eventos/*/ | tail -1)" >> /var/log/eventos-restore-check.log 2>&1
+# INV-ADV-02: marcar apartados temporales vencidos cada 15 minutos (solo limpieza de estado)
+*/15 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend python -m scripts.expire_inventory_holds >> /var/log/eventos-holds.log 2>&1
