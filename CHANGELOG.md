@@ -4,7 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Sin publicar]
+## [1.6.0] — 2026-12-02
+
+Sprint S4 del roadmap competitivo (COMP-00). Migraciones aditivas `c14000000001` y `c15000000001`
+(ver `docs/operations/MIGRATION-v1.6.0.md`). Sin cambios de precios de planes.
 
 ### Añadido
 - **Cotización interactiva por enlace** (CUSTOMER-PORTAL-01): enlace para el cliente final (token solo en hash, en el
