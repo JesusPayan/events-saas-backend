@@ -57,6 +57,10 @@ def request_dict(req, lead, *, emails=None, detail=False):
                  "marketing_consent": lead.marketing_consent},
         "quote_id": req.quote_id, "client_id": req.client_id, "event_id": req.event_id,
         "overdue": bool(req.status == "new" and req.created_at <= utc_now() - timedelta(hours=24)),
+        # SALES-ADV-01
+        "origin": req.origin or "web", "title": req.title,
+        "estimated_value": str(req.estimated_value) if req.estimated_value is not None else None,
+        "probability": req.probability,
     }
     if detail:
         data.update({"start_time": req.start_time, "end_time": req.end_time, "location": req.location,

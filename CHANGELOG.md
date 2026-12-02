@@ -7,6 +7,10 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
+- **Pipeline de ventas** (SALES-ADV-01): `GET /sales/pipeline` por etapa con valor, probabilidad (capturada o de la
+  etapa), valor ponderado, totales y tasa de cierre; alta manual de oportunidades (`POST /sales/opportunities`) y
+  cambio de etapa, valor y probabilidad (`PATCH`). Reutiliza las solicitudes de WEB-01 (ADR-C10). Migración aditiva
+  `c13000000001` (`origin`, `title`, `estimated_value`, `probability`; `privacy_accepted_at` admite NULL para las manuales).
 - **Listas de preparación y de carga** (LOG-ADV-01): `GET /events/<id>/pick-list` (JSON) y `pick-list.pdf?kind=`
   `preparation|loading`, por categoría, con aporte de kits, preparado en logística, ya entregado, por cargar, apartados
   marcados y hora sugerida para empezar a preparar. Sin migración.
