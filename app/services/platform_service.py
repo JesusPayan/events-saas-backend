@@ -46,12 +46,14 @@ PLATFORM_ROLE_PERMISSIONS = {
         "platform.catalog.manage", "platform.audit.read",
     }),
     "promoter": frozenset({"promoter.referrals"}),
+    # FIN-02 (decisión del dueño): «Finanzas» consulta las finanzas y métricas de EasiAcc en
+    # solo lectura; no registra egresos ni administra empresas, planes o cobros.
+    "finance": frozenset({"platform.finance.read"}),
     # Reservados: se habilitan cuando exista una necesidad concreta.
     "support": frozenset(),
-    "finance": frozenset(),
     "auditor": frozenset(),
 }
-RESERVED_ROLES = frozenset({"support", "finance", "auditor"})
+RESERVED_ROLES = frozenset({"support", "auditor"})
 LEGACY_OPERATOR_PERMISSIONS = frozenset({
     "platform.plans.manage", "platform.billing.operate", "platform.audit.read",
 })
@@ -62,6 +64,8 @@ ROLE_LABELS = {
 # Quién puede asignar o revocar cada rol.
 _MANAGE_PERMISSION = {
     "platform_admin": "platform.roles.manage_admins",
+    # Solo el dueño asigna o revoca «Finanzas».
+    "finance": "platform.roles.manage_admins",
     "promoter": "platform.roles.manage_promoters",
 }
 _EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")

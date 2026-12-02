@@ -296,8 +296,8 @@ def reconcile_payment(payment_id):
                         TenantSubscription.provider == 'mercadopago',
                         TenantSubscription.provider_subscription_id == provider_id).with_for_update())
                     if sub:
-                        # Do not silently claw back a period; require a reviewed
-                        # commercial policy and fraud workflow before revocation.
+                        # Política del dueño (FIN-02): un reembolso o contracargo no revoca
+                        # el periodo ya pagado; solo se registra en la bitácora y en finanzas.
                         db.session.add(SubscriptionAudit(
                             tenant_id=sub.tenant_id, subscription_id=sub.id,
                             old_status=sub.status, new_status=sub.status,

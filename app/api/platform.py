@@ -74,6 +74,7 @@ def platform_me():
 def list_roles():
     return jsonify(items=svc.list_assignments(), invitations=svc.list_platform_invitations(),
                    assignable=[r for r, p in (("platform_admin", "platform.roles.manage_admins"),
+                                              ("finance", "platform.roles.manage_admins"),
                                               ("promoter", "platform.roles.manage_promoters"))
                                if p in g.platform_permissions],
                    can_transfer_owner="platform.roles.transfer_owner" in g.platform_permissions), 200
