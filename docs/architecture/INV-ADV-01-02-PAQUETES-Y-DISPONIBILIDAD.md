@@ -53,3 +53,19 @@ Con `event_id`, `bundles_available` es el total que puede tener ese evento (ya i
 ## Pruebas
 `tests/test_inventory_bundles_availability.py` (4 escenarios en SQLite) y la prueba concurrente en MySQL.
 Frontend: `tests/inventory-bundles.test.mjs`.
+
+## INV-ADV-03 — Kits en cotizaciones
+En la interfaz los paquetes de inventario se llaman **Kits** (para no confundirlos con «Catálogo y paquetes» de
+Mi página web). La API y las tablas conservan el nombre `bundles`.
+
+- Partida de kit: `{"bundle_id": <id>, "quantity": <entero>}` en `POST /quotes`. Se guarda como partida `custom` con
+  `quote_items.bundle_id` (migración aditiva `c12000000001`, revisa `c11000000001`). Descripción y precio por omisión
+  del kit; sin precio en el kit hay que indicar `unit_price`. Exclusiva con oferta, red e inventario. Requiere el
+  módulo INVENTORY y un kit activo de la misma empresa.
+- Cotizar **no reserva**. Al **aceptar** (`PATCH /quotes/<id>/status` → `accepted`) se suman las cantidades de los
+  kits a las reservas de kits del evento, con el mismo motor sin sobreventa. Si un componente no alcanza no se reserva
+  nada y la aceptación responde 409 `details.items = "bundle_unavailable"` con `reason`, SKU, disponible y requerido.
+- Aceptar es definitivo en el flujo de cotizaciones; para liberar se usa «Liberar» en el inventario del evento.
+- Las partidas de inventario sueltas (`item_type = inventory`) **no cambian**: siguen sin reservar al aceptar;
+  se reservan desde el evento como hasta ahora.
+- La reserva al aceptar la hace quien acepta (permiso `quotes.create`) y queda en la bitácora de reservas.

@@ -114,6 +114,8 @@ def validate_quote(data, tenant_id):
             "offer_id", "guests", "hours", "service_notes", "price_pending",
             # NET-01: oferta compartida por otra organización.
             "network_offer_id",
+            # INV-ADV-03: kit de inventario.
+            "bundle_id",
         }
 
         unknown = set(item) - allowed_item
@@ -131,6 +133,31 @@ def validate_quote(data, tenant_id):
             "supplier_tenant_id": None, "network_offer_id": None,
             "cost_unit_price": None, "cost_status": None,
         }
+        bundle_id = None
+        if item.get("bundle_id") is not None:
+            bundle_id = item["bundle_id"]
+            if any(item.get(f) is not None for f in ("offer_id", "network_offer_id", "price_pending",
+                                                     "inventory_item_id", "guests", "hours", "service_notes")):
+                raise QuoteValidationError({f"items[{index}].bundle_id": "bundle_is_exclusive"})
+            if item.get("item_type") not in (None, "custom"):
+                raise QuoteValidationError({f"items[{index}].item_type": "bundle_items_are_custom"})
+            if not positive_id(bundle_id):
+                raise QuoteValidationError({f"items[{index}].bundle_id": "invalid_id"})
+            from app.models.inventory_bundle import InventoryBundle
+            bundle = db.session.scalar(select(InventoryBundle).where(
+                InventoryBundle.id == bundle_id, InventoryBundle.tenant_id == tenant_id,
+                InventoryBundle.is_active.is_(True)))
+            if bundle is None:
+                raise QuoteValidationError({f"items[{index}].bundle_id": "not_found"}, 404)
+            item = dict(item)
+            item["item_type"] = "custom"
+            if not item.get("description"):
+                item["description"] = bundle.name[:500]
+            if item.get("unit_price") is None:
+                if bundle.rental_price is None:
+                    raise QuoteValidationError({f"items[{index}].unit_price": "required_bundle_has_no_price"})
+                item["unit_price"] = str(bundle.rental_price)
+
         if item.get("offer_id") is not None and item.get("network_offer_id") is not None:
             raise QuoteValidationError({
                 f"items[{index}]": "offer_and_network_offer_are_exclusive"
@@ -212,7 +239,7 @@ def validate_quote(data, tenant_id):
         # MOD-01: las partidas solo pueden usar módulos activos para la organización.
         from app.services.capability_service import can_access_module
         needed = []
-        if item.get("item_type") == "inventory":
+        if item.get("item_type") == "inventory" or bundle_id is not None:
             needed.append("INVENTORY")
         if catalog_fields.get("offer_id"):
             needed.append("COMMERCIAL_CATALOG")
@@ -274,7 +301,7 @@ def validate_quote(data, tenant_id):
 
         # Los artículos físicos se cotizan en unidades enteras.
         if (
-            item_type == "inventory"
+            (item_type == "inventory" or bundle_id is not None)
             and calculated["quantity"] % 1 != 0
         ):
             raise QuoteValidationError({
@@ -316,6 +343,7 @@ def validate_quote(data, tenant_id):
         cleaned_items.append({
             "item_type": item_type,
             "inventory_item_id": inventory_item_id,
+            "bundle_id": bundle_id,
             "description": description.strip(),
             **calculated,
             **catalog_fields,

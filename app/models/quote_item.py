@@ -46,7 +46,20 @@ class QuoteItem(db.Model):
     cost_unit_price = db.Column(db.Numeric(14, 2), nullable=True)
     cost_status = db.Column(db.String(20), nullable=True)
 
+    # INV-ADV-03: partida de kit de inventario (tipo "custom"); al aceptar la cotización se
+    # reservan sus componentes en el evento.
+    bundle_id = db.Column(db.BigInteger, nullable=True)
+
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "bundle_id"],
+            ["inventory_bundles.tenant_id", "inventory_bundles.id"],
+            name="fk_quote_items_bundle_tenant",
+        ),
+        CheckConstraint(
+            "bundle_id IS NULL OR item_type = 'custom'",
+            name="ck_quote_items_bundle_custom",
+        ),
         UniqueConstraint(
             "tenant_id", "id",
             name="uq_quote_items_tenant_id",
