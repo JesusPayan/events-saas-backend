@@ -4,9 +4,26 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Sin publicar]
+## [1.5.0] — 2026-12-02
+
+Sprints S1–S3 del roadmap competitivo (COMP-00). Migraciones aditivas `c10000000001` → `c13000000001`
+(aplicar con `flask db upgrade`; ver `docs/operations/MIGRATION-v1.5.0.md`). Sin cambios de precios de planes.
+
+
 
 ### Añadido
+- **Métricas SaaS de EasiAcc** (PLATFORM-ADV-01): `GET /api/v1/platform/metrics?month=YYYY-MM` con MRR, ARR, ARPU,
+  empresas que pagan, pruebas vigentes, MRR por plan, churn y conversión de pruebas del mes, LTV, CAC, cobrado neto,
+  egresos por categoría, flujo neto registrado, margen y serie de cobrado neto de 12 meses. Solo con
+  `platform.finance.read`. Sin datos suficientes el valor es `null`; nunca se estima.
+  Definiciones en `docs/finance/PLATFORM-ADV-01-METRICAS-SAAS.md`. Sin migración.
+- **Kits de inventario** (INV-ADV-01): kits con componentes que se reservan juntos en un evento en una sola
+  transacción, sin sobreventa (prueba concurrente en MySQL); disponibilidad del kit según el componente más escaso,
+  liberación parcial o total y bloqueo de cambios de componentes con reservas activas.
+- **Tiempos de preparación y limpieza** por artículo (INV-ADV-02) que amplían el periodo ocupado entre eventos.
+- **Apartados temporales**: `hold_minutes` opcional al reservar, confirmación (`/confirm`) y tarea
+  `scripts.expire_inventory_holds`; un apartado vencido deja de bloquear de inmediato.
+  Migración aditiva `c11000000001`. Detalle en `docs/architecture/INV-ADV-01-02-PAQUETES-Y-DISPONIBILIDAD.md`.
 - **Pipeline de ventas** (SALES-ADV-01): `GET /sales/pipeline` por etapa con valor, probabilidad (capturada o de la
   etapa), valor ponderado, totales y tasa de cierre; alta manual de oportunidades (`POST /sales/opportunities`) y
   cambio de etapa, valor y probabilidad (`PATCH`). Reutiliza las solicitudes de WEB-01 (ADR-C10). Migración aditiva
