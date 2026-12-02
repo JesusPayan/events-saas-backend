@@ -466,6 +466,7 @@ def create_app(config_override=None):
     from app.api.inventory_reservations import (
         bp as inventory_reservations_bp
     )
+    from app.api.inventory_bundles import bp as inventory_bundles_bp  # INV-ADV-01
 
     from app.api.inventory_movements import (
         bp as inventory_movements_bp
@@ -547,6 +548,7 @@ def create_app(config_override=None):
     events_bp,
     inventory_bp,
     inventory_reservations_bp,
+    inventory_bundles_bp,
     inventory_movements_bp,
     logistics_bp,
     quotes_bp,

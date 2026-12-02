@@ -39,7 +39,8 @@ bp = Blueprint("inventory", __name__)
 ALLOWED_FIELDS = {
     "category_id", "sku", "name", "description",
     "item_type", "quantity_total", "unit",
-    "replacement_cost", "rental_price"
+    "replacement_cost", "rental_price",
+    "prep_minutes", "cleanup_minutes",
 }
 
 @bp.get("/inventory/reports/movements/export")
@@ -178,6 +179,14 @@ def validate_item(data, partial=False):
                 or value <= 0
             ):
                 errors[field] = "invalid_category"
+            else:
+                cleaned[field] = value
+            continue
+
+        if field in ("prep_minutes", "cleanup_minutes"):
+            # INV-ADV-02: hasta 7 días antes/después del evento.
+            if type(value) is not int or value < 0 or value > 10080:
+                errors[field] = "invalid_minutes"
             else:
                 cleaned[field] = value
             continue
