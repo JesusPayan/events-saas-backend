@@ -310,3 +310,47 @@ def save_quote_as_template(quote_id):
     except QuoteValidationError as exc:
         return _quote_error(exc)
     return jsonify(row.to_dict()), 201
+
+
+# ----------------------------------------------------------------------------
+# CUSTOMER-PORTAL-01: enlace para el cliente final
+# ----------------------------------------------------------------------------
+
+def _portal_error(exc):
+    db.session.rollback()
+    return jsonify(error=exc.code, **exc.extra), exc.status
+
+
+@bp.post("/quotes/<int:quote_id>/share-link")
+@tenant_permission("quotes.create")
+def create_share_link(quote_id):
+    from app.services import quote_portal_service as portal
+    try:
+        link, url = portal.create_link(g.tenant_id, quote_id, g.user.id)
+        db.session.commit()
+    except portal.PortalError as exc:
+        return _portal_error(exc)
+    # El enlace completo solo se entrega aquí; después solo se ve su estado.
+    return jsonify(url=url, link=link.to_dict()), 201
+
+
+@bp.get("/quotes/<int:quote_id>/share-link")
+@tenant_permission("quotes.read")
+def share_link_status(quote_id):
+    from app.services import quote_portal_service as portal
+    try:
+        return jsonify(portal.link_status(g.tenant_id, quote_id)), 200
+    except portal.PortalError as exc:
+        return _portal_error(exc)
+
+
+@bp.post("/quotes/<int:quote_id>/share-link/revoke")
+@tenant_permission("quotes.create")
+def revoke_share_link(quote_id):
+    from app.services import quote_portal_service as portal
+    try:
+        link = portal.revoke_link(g.tenant_id, quote_id, g.user.id)
+        db.session.commit()
+    except portal.PortalError as exc:
+        return _portal_error(exc)
+    return jsonify(link=link.to_dict()), 200

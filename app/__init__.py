@@ -469,6 +469,7 @@ def create_app(config_override=None):
     from app.api.inventory_bundles import bp as inventory_bundles_bp  # INV-ADV-01
     from app.api.pick_lists import bp as pick_lists_bp  # LOG-ADV-01
     from app.api.sales_pipeline import bp as sales_pipeline_bp  # SALES-ADV-01
+    from app.api.public_quotes import bp as public_quotes_bp  # CUSTOMER-PORTAL-01
 
     from app.api.inventory_movements import (
         bp as inventory_movements_bp
@@ -553,6 +554,7 @@ def create_app(config_override=None):
     inventory_bundles_bp,
     pick_lists_bp,
     sales_pipeline_bp,
+    public_quotes_bp,
     inventory_movements_bp,
     logistics_bp,
     quotes_bp,

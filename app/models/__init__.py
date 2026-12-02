@@ -5,6 +5,7 @@ from app.models import modules as _modules  # noqa: F401  MOD-01
 from app.models import finance as _finance  # noqa: F401  FIN-01
 from app.models import inventory_bundle as _inventory_bundle  # noqa: F401  INV-ADV-01
 from app.models import quote_template as _quote_template  # noqa: F401  SALES-ADV-02
+from app.models import quote_share_link as _quote_share_link  # noqa: F401  CUSTOMER-PORTAL-01
 from app.models import website as _website  # noqa: F401  WEB-01
 from .quote import Quote
 from .quote_item import QuoteItem
