@@ -18,3 +18,18 @@
 		format json
 	}
 }
+
+# WEB-01 (EasiAcc Web): host público de las páginas de las empresas, servido por el backend.
+# Habilítalo cuando exista el registro DNS (A/AAAA o CNAME) de WEBSITE_DOMAIN hacia este servidor;
+# Caddy obtiene el certificado automáticamente. Define WEBSITE_DOMAIN en env/stack.env.
+#{$WEBSITE_DOMAIN} {
+#	encode zstd gzip
+#	request_body {
+#		max_size 10MB
+#	}
+#	reverse_proxy backend:5000
+#	log {
+#		output stdout
+#		format json
+#	}
+#}

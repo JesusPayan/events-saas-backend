@@ -3447,6 +3447,1242 @@
           }
         }
       }
+    },
+    "/api/v1/website": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Mi página web",
+        "description": "Configuración y estado (website.manage). Crea el borrador si la empresa tiene acceso Premium.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "patch": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Guardar borrador",
+        "description": "slug y/o contenido (validación estricta por campo).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "409": {
+            "description": "Conflicto"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/publish": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Publicar",
+        "description": "Copia el borrador a la versión pública. Exige acceso Premium.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/unpublish": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Despublicar",
+        "description": "Vuelve a borrador; conserva todo.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/preview": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Vista previa (HTML)",
+        "description": "HTML del borrador con noindex.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/qr.{fmt}": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Código QR",
+        "description": "PNG o SVG con la URL pública (utm_source=qr).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/media": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Imágenes",
+        "description": "Lista por tipo.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Subir imagen",
+        "description": "multipart: file, kind (brand|gallery|item). Valida contenido real, quita metadatos y genera WebP.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Creado"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "409": {
+            "description": "Conflicto"
+          },
+          "413": {
+            "description": "Archivo demasiado grande"
+          },
+          "415": {
+            "description": "Formato no soportado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/media/{media_id}": {
+      "patch": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Editar imagen",
+        "description": "caption, category, sort_order, published.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Eliminar imagen",
+        "description": "409 si está en uso.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Conflicto"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/catalog": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Catálogo web",
+        "description": "Partidas publicadas y fuentes (ofertas e inventario).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Publicar oferta o artículo",
+        "description": "Referencia una oferta o artículo de la empresa (no duplica inventario).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Creado"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Conflicto"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/catalog/{item_id}": {
+      "patch": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Editar partida web",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Quitar de la página",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/faqs": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Preguntas frecuentes",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Crear pregunta",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Creado"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/faqs/{faq_id}": {
+      "patch": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Editar pregunta",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Eliminar pregunta",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/analytics": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Indicadores",
+        "description": "period=today|7d|30d|month|custom (from,to). Distingue cotizado, aceptado y cobrado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/quote-requests": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Solicitudes",
+        "description": "Filtros status (open, pending o estado), source, search, assigned=me, page (website.requests).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/website/quote-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Detalle de solicitud",
+        "description": "Incluye actividades, coincidencias de clientes y análisis de disponibilidad (sin reservar).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "patch": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Actualizar solicitud",
+        "description": "status, assigned_to, next_contact_at, lost_reason, quote_id.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/quote-requests/{request_id}/activities": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Registrar actividad",
+        "description": "kind: note|call|followup|whatsapp|email.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Creado"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/quote-requests/{request_id}/convert-to-client": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Convertir en cliente",
+        "description": "Liga a un cliente existente (client_id) o crea uno.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/website/quote-requests/{request_id}/quote-draft": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Borrador de cotización",
+        "description": "Prepara cliente, evento en borrador y partidas para el formulario de cotización existente (POST /quotes).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Notificaciones",
+        "description": "Bandeja del usuario en la empresa.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/notifications/{notification_id}/read": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Marcar leída",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "EasiAcc Web"
+        ],
+        "summary": "Marcar todas leídas",
+        "description": "",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/platform/websites": {
+      "get": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Páginas web de las empresas",
+        "description": "Estado, acceso, consumo y tráfico agregado (platform.orgs.manage).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/platform/websites/{tenant_id}/suspend": {
+      "post": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Suspender página",
+        "description": "reason obligatorio; auditado.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/websites/{tenant_id}/reactivate": {
+      "post": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Reactivar página",
+        "description": "reason obligatorio; auditado.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/websites/{tenant_id}/grant": {
+      "post": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Acceso especial",
+        "description": "days (1-366) y reason; platform.plans.manage.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/websites/{tenant_id}/revoke-grant": {
+      "post": {
+        "tags": [
+          "Plataforma"
+        ],
+        "summary": "Retirar acceso especial",
+        "description": "reason obligatorio.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/websites/{slug}": {
+      "get": {
+        "tags": [
+          "EasiAcc Web (público)"
+        ],
+        "summary": "Página pública (JSON)",
+        "description": "Solo campos públicos + form_token. Sin autenticación.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/public/websites/{slug}/catalog": {
+      "get": {
+        "tags": [
+          "EasiAcc Web (público)"
+        ],
+        "summary": "Catálogo público",
+        "description": "category, search.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/public/websites/{slug}/quote-requests": {
+      "post": {
+        "tags": [
+          "EasiAcc Web (público)"
+        ],
+        "summary": "Solicitar cotización",
+        "description": "Requiere form_token y privacy_accepted. La empresa se resuelve por el slug; nunca reserva inventario. Limitado por IP y por empresa.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Creado"
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "403": {
+            "description": "Permiso insuficiente o plan sin el derecho «website»"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "422": {
+            "description": "Validación"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }
