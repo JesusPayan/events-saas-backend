@@ -7,6 +7,10 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
+- **Rol de plataforma «Finanzas»** (FIN-02, decisión del dueño): consulta finanzas y métricas SaaS de EasiAcc en solo
+  lectura; lo asigna únicamente el dueño. Soporte y Auditoría siguen reservados.
+- Decisiones de lanzamiento documentadas: sin revocar periodo por reembolso/contracargo, archivado bloqueado con
+  renovación automática, solo MXN/USD sin tipo de cambio y **CFDI como requisito de lanzamiento** (CFDI-01).
 - **Kits en cotizaciones** (INV-ADV-03): partida `bundle_id` (precio y descripción del kit por omisión); al aceptar la
   cotización se reservan los componentes en el evento sin sobreventa, o la aceptación se rechaza con el detalle del
   faltante. Las partidas de inventario sueltas no cambian. Migración aditiva `c12000000001`.
