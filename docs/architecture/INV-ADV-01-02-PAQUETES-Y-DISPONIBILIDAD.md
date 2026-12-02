@@ -1,6 +1,6 @@
 # INV-ADV-01 + INV-ADV-02 — Paquetes de inventario y disponibilidad con tiempos y apartados
 
-Sprint S2 del roadmap competitivo (COMP-00). Migración aditiva `c11000000001` (revisa `c09000000001`).
+Sprint S2 del roadmap competitivo (COMP-00). Migración aditiva `c11000000001` (revisa `c10000000001`, WEB-01).
 
 ## INV-ADV-01 — Paquetes (kits)
 - Tablas: `inventory_bundles` (código único por empresa, nombre, precio de renta, activo),
