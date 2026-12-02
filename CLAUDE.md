@@ -35,7 +35,7 @@ app/
   api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
   services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
   models/                modelos SQLAlchemy por dominio
-migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 (head)
+migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 (head)
 scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
 tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
 docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
@@ -87,7 +87,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **474 passed** (con SALES-ADV-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **478 passed** (con SALES-ADV-02). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
@@ -123,6 +123,6 @@ legal (aviso de privacidad y términos, incluido el intercambio de datos de clie
 respaldos con prueba de restauración, monitoreo externo, rotación de llaves SMTP, 2FA (fuera de alcance aún).
 
 ## Fuera de alcance (no implementar sin pedido explícito)
-CFDI de las empresas a sus clientes (el de los cobros de EasiAcc sí está en alcance: CFDI-01), edición de cotizaciones emitidas, imágenes de ofertas, portal del cliente, reservas automáticas
+CFDI de las empresas a sus clientes (el de los cobros de EasiAcc sí está en alcance: CFDI-01), imágenes de ofertas, reservas automáticas
 entre organizaciones, comisiones de promotores, pagos entre empresas, 2FA, marketplace, POS,
-contabilidad, nómina.
+contabilidad, nómina. (Edición de cotizaciones y cotización interactiva por enlace: autorizadas para S4.)

@@ -203,3 +203,110 @@ def download_quote_pdf(quote_id):
         as_attachment=True,
         download_name=f"cotizacion-{quote.id}.pdf",
     )
+
+# ----------------------------------------------------------------------------
+# SALES-ADV-02: edición con versiones, duplicado y plantillas
+# ----------------------------------------------------------------------------
+
+def _quote_error(exc):
+    db.session.rollback()
+    return jsonify(error="validation_error", details=exc.details), exc.status_code
+
+
+@bp.put("/quotes/<int:quote_id>")
+@tenant_permission("quotes.create")
+def edit_quote_endpoint(quote_id):
+    from app.services import quote_edit_service as edit
+    try:
+        quote, version = edit.edit_quote(g.tenant_id, quote_id, g.user.id, request.get_json(silent=True))
+        db.session.commit()
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+    body = serialize_quote(quote, include_items=True)
+    body["saved_version"] = version
+    return jsonify(body), 200
+
+
+@bp.get("/quotes/<int:quote_id>/versions")
+@tenant_permission("quotes.read")
+def quote_versions_endpoint(quote_id):
+    from app.services import quote_edit_service as edit
+    try:
+        return jsonify(items=edit.list_versions(g.tenant_id, quote_id)), 200
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+
+
+@bp.get("/quotes/<int:quote_id>/versions/<int:number>")
+@tenant_permission("quotes.read")
+def quote_version_endpoint(quote_id, number):
+    from app.services import quote_edit_service as edit
+    try:
+        return jsonify(edit.get_version(g.tenant_id, quote_id, number)), 200
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+
+
+@bp.post("/quotes/<int:quote_id>/duplicate")
+@tenant_permission("quotes.create")
+def duplicate_quote_endpoint(quote_id):
+    from app.services import quote_edit_service as edit
+    try:
+        new_id = edit.duplicate_quote(g.tenant_id, quote_id, g.user.id, request.get_json(silent=True))
+        db.session.commit()
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+    return jsonify(serialize_quote(get_quote(g.tenant_id, new_id), include_items=True)), 201
+
+
+@bp.get("/quote-templates")
+@tenant_permission("quotes.read")
+def list_quote_templates():
+    from app.services import quote_edit_service as edit
+    return jsonify(items=edit.list_templates(g.tenant_id, request.args.get("include_inactive") in ("1", "true"))), 200
+
+
+@bp.post("/quote-templates")
+@tenant_permission("quotes.create")
+def create_quote_template():
+    from app.services import quote_edit_service as edit
+    try:
+        row = edit.create_template(g.tenant_id, g.user.id, request.get_json(silent=True))
+        db.session.commit()
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+    return jsonify(row.to_dict()), 201
+
+
+@bp.get("/quote-templates/<int:template_id>")
+@tenant_permission("quotes.read")
+def get_quote_template(template_id):
+    from app.services import quote_edit_service as edit
+    try:
+        return jsonify(edit.get_template(g.tenant_id, template_id).to_dict()), 200
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+
+
+@bp.patch("/quote-templates/<int:template_id>")
+@tenant_permission("quotes.create")
+def update_quote_template(template_id):
+    from app.services import quote_edit_service as edit
+    try:
+        row = edit.update_template(g.tenant_id, template_id, request.get_json(silent=True))
+        db.session.commit()
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+    return jsonify(row.to_dict()), 200
+
+
+@bp.post("/quotes/<int:quote_id>/save-as-template")
+@tenant_permission("quotes.create")
+def save_quote_as_template(quote_id):
+    from app.services import quote_edit_service as edit
+    try:
+        row = edit.template_from_quote(g.tenant_id, quote_id, g.user.id, request.get_json(silent=True))
+        db.session.commit()
+    except QuoteValidationError as exc:
+        return _quote_error(exc)
+    return jsonify(row.to_dict()), 201
