@@ -7,6 +7,9 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
+- **Kits en cotizaciones** (INV-ADV-03): partida `bundle_id` (precio y descripción del kit por omisión); al aceptar la
+  cotización se reservan los componentes en el evento sin sobreventa, o la aceptación se rechaza con el detalle del
+  faltante. Las partidas de inventario sueltas no cambian. Migración aditiva `c12000000001`.
 - **EasiAcc Web** (WEB-01, migración `c10000000001`): página pública por empresa generada en el servidor
   (`/e/<slug>` y host dedicado `eventos.easiacc.com/<slug>`), plantilla configurable (marca, colores, tipografía,
   secciones), catálogo digital que reutiliza ofertas e inventario sin exponer costos ni existencias, paquetes, galería
