@@ -7,13 +7,13 @@ Aditiva y no destructiva:
 - Tablas nuevas ``inventory_bundles``, ``inventory_bundle_items`` e ``inventory_bundle_reservations``.
 
 Revision ID: c11000000001
-Revises: c09000000001
+Revises: c10000000001
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = 'c11000000001'
-down_revision = 'c09000000001'
+down_revision = 'c10000000001'
 branch_labels = None
 depends_on = None
 
