@@ -7,11 +7,21 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
-- **Métricas SaaS de EasiAcc** (PLATFORM-ADV-01): `GET /api/v1/platform/metrics?month=YYYY-MM` con MRR, ARR, ARPU,
-  empresas que pagan, pruebas vigentes, MRR por plan, churn y conversión de pruebas del mes, LTV, CAC, cobrado neto,
-  egresos por categoría, flujo neto registrado, margen y serie de cobrado neto de 12 meses. Solo con
-  `platform.finance.read` (dueño). Sin datos suficientes el valor es `null`; nunca se estima.
-  Definiciones en `docs/finance/PLATFORM-ADV-01-METRICAS-SAAS.md`. Sin migración.
+- **EasiAcc Web** (WEB-01, migración `c10000000001`): página pública por empresa generada en el servidor
+  (`/e/<slug>` y host dedicado `eventos.easiacc.com/<slug>`), plantilla configurable (marca, colores, tipografía,
+  secciones), catálogo digital que reutiliza ofertas e inventario sin exponer costos ni existencias, paquetes, galería
+  con imágenes optimizadas (WebP, sin metadatos, cuotas), preguntas frecuentes, botón de WhatsApp, SEO (canonical,
+  Open Graph, Schema.org, sitemap y robots) y código QR.
+- Solicitudes de cotización en línea con folio `SOL-WEB-AAAA-000001`, prospectos sin duplicados, protección contra
+  spam (token firmado, campo trampa, límites por IP y por empresa, Turnstile opcional) y consentimiento del aviso de
+  privacidad de la empresa. No reservan inventario ni crean eventos o contratos.
+- Seguimiento comercial (estados, responsable, actividades, próximo contacto, motivo de pérdida), conversión a cliente
+  y borrador para el formulario de cotización existente; análisis interno de disponibilidad.
+- Notificaciones dentro de la aplicación y por correo con reintentos e idempotencia; comandos `flask website …` para cron.
+- Indicadores de la página (visitas, solicitudes, cotizado, aceptado y cobrado) y panel de plataforma (suspender,
+  reactivar, acceso especial auditado).
+- Derecho de plan `website` solo en Empresarial (sin cambios de precios); permisos `website.manage` y `website.requests`.
+- Dependencia `segno` (QR). Documentación en `docs/web/` y rutas en `openapi.json`.
 
 ## [1.4.0] — 2026-11-28
 

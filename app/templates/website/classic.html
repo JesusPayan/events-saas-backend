@@ -1,0 +1,228 @@
+{%- from "website/_icons.html" import icon -%}
+{%- set b = site.brand -%}
+{%- set c = site.contact -%}
+{%- set has = site.sections -%}
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ site.seo.title }}</title>
+  <meta name="description" content="{{ site.seo.description }}">
+  {% if preview %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <link rel="canonical" href="{{ canonical }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_MX">
+  <meta property="og:site_name" content="{{ b.business_name }}">
+  <meta property="og:title" content="{{ site.seo.title }}">
+  <meta property="og:description" content="{{ site.seo.description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  {% if site.seo.image %}<meta property="og:image" content="{{ origin }}{{ site.seo.image }}">
+  <meta name="twitter:card" content="summary_large_image">{% endif %}
+  <meta name="theme-color" content="{{ b.secondary_color }}">
+  {% if b.favicon %}<link rel="icon" href="{{ b.favicon }}" type="image/webp">{% endif %}
+  <link rel="stylesheet" href="/web-assets/site.css">
+  <script type="application/ld+json">{{ schema | safe }}</script>
+</head>
+<body style="--brand: {{ b.primary_color }}; --ink: {{ b.secondary_color }}; --font: {{ b.font }};">
+{% if preview %}<div class="preview-bar">Vista previa · los cambios no son públicos hasta publicar</div>{% endif %}
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="#inicio">
+      {% if b.logo %}<img src="{{ b.logo }}" alt="{{ b.business_name }}" width="44" height="44">{% endif %}
+      <span>{{ b.business_name }}</span>
+    </a>
+    <nav class="menu" aria-label="Secciones">
+      {% if 'about' in has %}<a href="#nosotros">Nosotros</a>{% endif %}
+      {% if 'catalog' in has and site.catalog %}<a href="#servicios">Servicios</a>{% endif %}
+      {% if 'packages' in has and site.packages %}<a href="#paquetes">Paquetes</a>{% endif %}
+      {% if 'gallery' in has and site.gallery %}<a href="#galeria">Galería</a>{% endif %}
+      {% if 'contact' in has %}<a href="#contacto">Contacto</a>{% endif %}
+    </nav>
+    {% if site.quotes_enabled %}<a class="btn btn-primary btn-sm" href="#cotizar">{{ site.hero.cta_text or 'Solicitar cotización' }}</a>{% endif %}
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="hero{% if b.cover %} hero-image{% endif %}" {% if b.cover %}style="background-image: linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.65)), url('{{ b.cover }}');"{% endif %}>
+    <div class="wrap hero-inner">
+      {% if b.tagline %}<p class="eyebrow">{{ b.tagline }}</p>{% endif %}
+      <h1>{{ site.hero.title or b.business_name }}</h1>
+      {% if site.hero.subtitle %}<p class="lead">{{ site.hero.subtitle }}</p>{% endif %}
+      <div class="actions">
+        {% if site.quotes_enabled %}<a class="btn btn-primary" href="#cotizar">{{ site.hero.cta_text or 'Solicitar cotización' }}</a>{% endif %}
+        {% if site.whatsapp_link %}<a class="btn btn-light" href="{{ site.whatsapp_link }}?text={{ site.whatsapp_text | urlencode }}" target="_blank" rel="noopener">{{ icon('whatsapp') }} WhatsApp</a>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  {% if 'about' in has and (site.about.text or site.about.specialties or site.about.differentiators) %}
+  <section id="nosotros" class="section">
+    <div class="wrap about">
+      <div>
+        <h2>Nosotros</h2>
+        {% for p in (site.about.text or '').split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}
+        <ul class="facts">
+          {% if site.about.experience %}<li><strong>Experiencia</strong><span>{{ site.about.experience }}</span></li>{% endif %}
+          {% if site.about.coverage %}<li><strong>Cobertura</strong><span>{{ site.about.coverage }}</span></li>{% endif %}
+        </ul>
+      </div>
+      <div class="about-lists">
+        {% if site.about.specialties %}<div class="panel"><h3>Especialidades</h3><ul class="checks">
+          {% for s in site.about.specialties.split('\n') if s.strip() %}<li>{{ icon('check') }} {{ s }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if site.about.differentiators %}<div class="panel"><h3>Por qué elegirnos</h3><ul class="checks">
+          {% for s in site.about.differentiators.split('\n') if s.strip() %}<li>{{ icon('check') }} {{ s }}</li>{% endfor %}</ul></div>{% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% macro card(item) %}
+  <article class="card{% if item.featured %} featured{% endif %}" data-category="{{ item.category or '' }}" data-name="{{ (item.name ~ ' ' ~ (item.description or '')) | lower }}">
+    {% if item.images %}<img class="card-img" src="{{ item.images[0].url }}" alt="{{ item.name }}" loading="lazy" width="800" height="600">{% else %}<div class="card-img placeholder" aria-hidden="true"></div>{% endif %}
+    <div class="card-body">
+      {% if item.featured %}<span class="badge">{{ icon('star') }} Destacado</span>{% endif %}
+      {% if item.category %}<p class="muted small">{{ item.category }}</p>{% endif %}
+      <h3>{{ item.name }}</h3>
+      {% if item.description %}<p class="desc">{{ item.description }}</p>{% endif %}
+      {% if item.includes %}<ul class="checks small">{% for s in item.includes.split('\n') if s.strip() %}<li>{{ icon('check') }} {{ s }}</li>{% endfor %}</ul>{% endif %}
+      <p class="price">{% if item.price %}{% if item.price_prefix %}<span class="muted small">{{ item.price_prefix }}</span> {% endif %}${{ '{:,.2f}'.format(item.price | float) }} MXN{% if item.unit %} <span class="muted small">{{ item.unit }}</span>{% endif %}{% else %}<span class="muted">Precio a cotizar</span>{% endif %}</p>
+      {% if site.quotes_enabled and item.quotable %}<a class="btn btn-outline btn-sm add-item" href="#cotizar" data-item="{{ item.id }}">Agregar a mi cotización</a>{% endif %}
+    </div>
+  </article>
+  {% endmacro %}
+
+  {% if 'catalog' in has and site.catalog %}
+  <section id="servicios" class="section alt">
+    <div class="wrap">
+      <h2>Productos y servicios</h2>
+      {% set cats = site.catalog | map(attribute='category') | select | unique | list %}
+      <div class="filters" data-js="filters" hidden>
+        <label class="sr-only" for="buscar">Buscar</label>
+        <input id="buscar" type="search" placeholder="Buscar…" data-js="search">
+        {% if cats | length > 1 %}<div class="chips" role="group" aria-label="Categorías">
+          <button type="button" class="chip active" data-cat="">Todo</button>
+          {% for cat in cats %}<button type="button" class="chip" data-cat="{{ cat }}">{{ cat }}</button>{% endfor %}
+        </div>{% endif %}
+      </div>
+      <div class="grid" data-js="catalog">{% for item in site.catalog %}{{ card(item) }}{% endfor %}</div>
+      <p class="muted small empty" data-js="empty" hidden>No encontramos resultados.</p>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if 'packages' in has and site.packages %}
+  <section id="paquetes" class="section">
+    <div class="wrap"><h2>Paquetes</h2><div class="grid">{% for item in site.packages %}{{ card(item) }}{% endfor %}</div></div>
+  </section>
+  {% endif %}
+
+  {% if 'gallery' in has and site.gallery %}
+  <section id="galeria" class="section alt">
+    <div class="wrap">
+      <h2>Galería</h2>
+      <div class="gallery">{% for g in site.gallery %}
+        <a href="{{ g.url_lg }}" class="shot" data-js="shot"{% if g.caption %} data-caption="{{ g.caption }}"{% endif %}><img src="{{ g.url }}" alt="{{ g.caption or 'Evento realizado por ' ~ b.business_name }}" loading="lazy" width="800" height="600"></a>
+      {% endfor %}</div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if 'faq' in has and site.faqs %}
+  <section id="preguntas" class="section">
+    <div class="wrap narrow">
+      <h2>Preguntas frecuentes</h2>
+      {% for f in site.faqs %}<details class="faq"><summary>{{ f.question }}</summary><p>{{ f.answer }}</p></details>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if site.quotes_enabled %}
+  <section id="cotizar" class="section quote">
+    <div class="wrap narrow">
+      <h2>Solicita tu cotización</h2>
+      <p class="muted">Sin compromiso. La disponibilidad de fechas y productos está sujeta a confirmación.</p>
+      {% if form.ok %}
+        <div class="notice success" role="status">
+          <strong>¡Gracias! Recibimos tu solicitud.</strong>
+          {% if form.folio %}<p>Tu folio es <span class="folio">{{ form.folio }}</span>. Te contactaremos pronto.</p>{% endif %}
+        </div>
+      {% else %}
+      {% if form.error %}<div class="notice error" role="alert">{{ form.error }}</div>{% endif %}
+      {% set v = form.get('values', {}) %}
+      <form class="quote-form" method="post" {% if action %}action="{{ action }}#cotizar"{% endif %} novalidate data-js="quote-form">
+        <input type="hidden" name="form_token" value="{{ form_token }}">
+        {% for key in ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','source'] %}
+        <input type="hidden" name="{{ key }}" value="{{ (request.args.get(key) or (v.get(key) if v else '') or '')[:80] }}">{% endfor %}
+        <div class="hp" aria-hidden="true"><label>No llenar <input type="text" name="company_url" tabindex="-1" autocomplete="off"></label></div>
+        <div class="fields">
+          <label>Nombre completo *<input name="full_name" required maxlength="180" autocomplete="name" value="{{ v.full_name or '' }}"></label>
+          <label>Correo electrónico<input type="email" name="email" maxlength="254" autocomplete="email" value="{{ v.email or '' }}"></label>
+          <label>Teléfono<input type="tel" name="phone" maxlength="25" autocomplete="tel" value="{{ v.phone or '' }}"></label>
+          <label>WhatsApp<input type="tel" name="whatsapp" maxlength="25" value="{{ v.whatsapp or '' }}"></label>
+          <label>Tipo de evento<input name="event_type" maxlength="60" placeholder="Boda, XV años, empresarial…" value="{{ v.event_type or '' }}"></label>
+          <label>Fecha del evento<input type="date" name="event_date" value="{{ v.event_date or '' }}"></label>
+          <label>Hora de inicio<input type="time" name="start_time" value="{{ v.start_time or '' }}"></label>
+          <label>Hora de término<input type="time" name="end_time" value="{{ v.end_time or '' }}"></label>
+          <label>Número de invitados<input type="number" name="guests" min="1" max="100000" value="{{ v.guests or '' }}"></label>
+          <label>Ubicación del evento<input name="location" maxlength="255" value="{{ v.location or '' }}"></label>
+          <label>Presupuesto aproximado (opcional)<input type="number" name="budget" min="0" step="100" value="{{ v.budget or '' }}"></label>
+          <label>Medio de contacto preferido<select name="preferred_contact">
+            <option value="">Cualquiera</option><option value="whatsapp">WhatsApp</option><option value="phone">Llamada</option><option value="email">Correo</option></select></label>
+        </div>
+        {% set quotable = (site.catalog + site.packages) | selectattr('quotable') | list %}
+        {% if quotable %}
+        <fieldset class="picker">
+          <legend>Productos y servicios de interés (opcional)</legend>
+          {% for item in quotable %}
+          <label class="pick" data-pick="{{ item.id }}"><span>{{ item.name }}</span>
+            <input type="number" name="qty_{{ item.id }}" min="0" max="{{ item.max_quantity or 10000 }}" placeholder="0" inputmode="numeric" aria-label="Cantidad de {{ item.name }}"></label>
+          {% endfor %}
+        </fieldset>
+        {% endif %}
+        <label class="full">Comentarios<textarea name="comments" rows="4" maxlength="2000">{{ v.comments or '' }}</textarea></label>
+        <label class="check"><input type="checkbox" name="privacy_accepted" value="true" required> Acepto el <a href="#aviso">aviso de privacidad</a> de {{ b.business_name }}. *</label>
+        <label class="check"><input type="checkbox" name="marketing_consent" value="true"> Quiero recibir promociones (opcional).</label>
+        {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"></div><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
+        <button type="submit" class="btn btn-primary btn-block"{% if preview %} disabled{% endif %}>Enviar solicitud</button>
+        <p class="muted small">* Obligatorio. Escribe al menos un medio de contacto.</p>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if 'contact' in has %}
+  <section id="contacto" class="section alt">
+    <div class="wrap contact">
+      <div>
+        <h2>Contacto</h2>
+        <ul class="contact-list">
+          {% if c.phone %}<li>{{ icon('phone') }}<a href="tel:{{ c.phone | replace(' ', '') }}">{{ c.phone }}</a></li>{% endif %}
+          {% if site.whatsapp_link %}<li>{{ icon('whatsapp') }}<a href="{{ site.whatsapp_link }}" target="_blank" rel="noopener">{{ c.whatsapp }}</a></li>{% endif %}
+          {% if c.email %}<li>{{ icon('mail') }}<a href="mailto:{{ c.email }}">{{ c.email }}</a></li>{% endif %}
+          {% if c.address %}<li>{{ icon('pin') }}<span>{{ c.address }}{% if c.map_url %} · <a href="{{ c.map_url }}" target="_blank" rel="noopener">Ver mapa</a>{% endif %}</span></li>{% endif %}
+          {% if c.hours %}<li>{{ icon('clock') }}<span>{{ c.hours }}</span></li>{% endif %}
+        </ul>
+      </div>
+      {% if site.social %}<div class="social"><h3>Síguenos</h3>{% for net, url in site.social.items() %}<a href="{{ url }}" target="_blank" rel="noopener">{{ {'facebook':'Facebook','instagram':'Instagram','tiktok':'TikTok','youtube':'YouTube','website':'Sitio web'}[net] }}</a>{% endfor %}</div>{% endif %}
+    </div>
+  </section>
+  {% endif %}
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p><strong>{{ b.business_name }}</strong>{% if b.tagline %} · {{ b.tagline }}{% endif %}</p>
+    {% if site.legal.privacy_notice %}<details id="aviso"><summary>Aviso de privacidad</summary><div class="legal">{% for p in site.legal.privacy_notice.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}</div></details>{% endif %}
+    {% if site.legal.terms %}<details><summary>Términos y condiciones</summary><div class="legal">{% for p in site.legal.terms.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}</div></details>{% endif %}
+    <p class="powered">© {{ year }} {{ b.business_name }} · <a href="{{ powered_url }}" target="_blank" rel="noopener">Powered by EasiAcc</a></p>
+  </div>
+</footer>
+
+{% if site.whatsapp_link %}<a class="wa-float" href="{{ site.whatsapp_link }}?text={{ site.whatsapp_text | urlencode }}" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp">{{ icon('whatsapp') }}</a>{% endif %}
+<dialog class="lightbox" data-js="lightbox"><button type="button" class="lb-close" aria-label="Cerrar">×</button><img alt=""><p></p></dialog>
+{% if not preview %}<script src="/web-assets/site.js" defer></script>{% endif %}
+</body>
+</html>

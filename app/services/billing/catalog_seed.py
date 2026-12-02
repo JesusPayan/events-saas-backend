@@ -8,11 +8,11 @@ from app.models.billing import BillingPlan, BillingPlanPrice, BillingPlanEntitle
 # None means unlimited; 0 means disabled.
 CATALOG = (
     {"code": "basic", "name": "Básico", "description": "Operación esencial de eventos", "month": "299.00", "year": "2511.60",
-     "features": {"members": 3, "clients": 100, "events": 30, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 0, "external_api": 0}},
+     "features": {"members": 3, "clients": 100, "events": 30, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 0, "external_api": 0, "website": 0}},
     {"code": "professional", "name": "Profesional", "description": "Operación de eventos en crecimiento", "month": "699.00", "year": "5871.60",
-     "features": {"members": 10, "clients": 1000, "events": 300, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 1, "external_api": 0}},
+     "features": {"members": 10, "clients": 1000, "events": 300, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 1, "external_api": 0, "website": 0}},
     {"code": "enterprise", "name": "Empresarial", "description": "Operación avanzada de eventos", "month": "1499.00", "year": "12591.60",
-     "features": {"members": None, "clients": None, "events": None, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 1, "external_api": 1}},
+     "features": {"members": None, "clients": None, "events": None, "inventory": 1, "quotes_contracts": 1, "advanced_reports": 1, "external_api": 1, "website": 1}},
 )
 
 

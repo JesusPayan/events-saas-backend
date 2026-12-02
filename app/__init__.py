@@ -365,6 +365,13 @@ def create_app(config_override=None):
     app.register_blueprint(modules_bp, url_prefix='/api/v1')
     from app.api.finance import bp as finance_bp
     app.register_blueprint(finance_bp, url_prefix='/api/v1')
+    # WEB-01: EasiAcc Web (administración + páginas públicas)
+    from app.api.website import bp as website_bp
+    app.register_blueprint(website_bp, url_prefix='/api/v1')
+    from app.api.public_site import bp as public_site_bp
+    app.register_blueprint(public_site_bp)
+    from app.cli_website import register_website_cli
+    register_website_cli(app)
     # ==============================================
     # 10. INICIALIZAR EXTENSIONES
     # ==============================================
@@ -432,6 +439,14 @@ def create_app(config_override=None):
         "FRONTEND_PUBLIC_URL",
         "http://localhost:4200",
     )
+    # WEB-01: páginas públicas de las empresas (EasiAcc Web).
+    app.config["WEBSITE_PUBLIC_HOST"] = os.getenv("WEBSITE_PUBLIC_HOST", "").strip().lower()
+    app.config["WEBSITE_PUBLIC_BASE_URL"] = os.getenv("WEBSITE_PUBLIC_BASE_URL", "").strip()
+    app.config["WEBSITE_STORAGE_MB"] = int(os.getenv("WEBSITE_STORAGE_MB", "150"))
+    app.config["WEBSITE_MAX_IMAGES"] = int(os.getenv("WEBSITE_MAX_IMAGES", "80"))
+    app.config["WEBSITE_MAX_UPLOAD_MB"] = int(os.getenv("WEBSITE_MAX_UPLOAD_MB", "8"))
+    app.config["TURNSTILE_SITE_KEY"] = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+    app.config["TURNSTILE_SECRET_KEY"] = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
     # ==============================================
     # 13. IMPORTAR BLUEPRINTS
     # ==============================================

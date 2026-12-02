@@ -36,6 +36,8 @@ OWNER_PERMISSIONS = (
     "catalog.read", "catalog.manage",
     # FIN-01: finanzas de la empresa (consulta y registro por separado).
     "finance.read", "finance.manage",
+    # WEB-01: página web (configurar/publicar) y atención de solicitudes web.
+    "website.manage", "website.requests",
 )
 
 ROLE_TEMPLATES = {
@@ -50,6 +52,7 @@ ROLE_TEMPLATES = {
         "quotes.create", "quotes.read",
         "contracts.create", "contracts.read", "contracts.update",
         "catalog.read", "catalog.manage",
+        "website.requests",
     ),
     "viewer": (
         "tenant.read", "clients.read", "events.read", "inventory.read", "quotes.read", "contracts.read",
