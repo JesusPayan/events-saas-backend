@@ -231,3 +231,21 @@ def platform_void_expense(expense_id):
         db.session.rollback()
         return _error(exc)
     return jsonify(expense=fin.expense_dict(expense), changed=changed), 200
+
+
+# ----------------------------------------------------------------------------
+# PLATFORM-ADV-01: métricas SaaS de EasiAcc
+# ----------------------------------------------------------------------------
+
+@bp.get("/platform/metrics")
+@platform_permission("platform.finance.read")
+def platform_saas_metrics():
+    import re
+    from datetime import date, datetime
+
+    from app.services import saas_metrics_service as saas
+    raw = request.args.get("month") or datetime.now(fin.platform_zone()).strftime("%Y-%m")
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", raw):
+        return jsonify(error="invalid_month"), 422
+    month = date(int(raw[:4]), int(raw[5:]), 1)
+    return jsonify(metrics=saas.saas_metrics(month), series=saas.revenue_series(12)), 200

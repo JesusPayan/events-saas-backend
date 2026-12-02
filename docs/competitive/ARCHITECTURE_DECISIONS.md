@@ -1,0 +1,14 @@
+# Decisiones de arquitectura propuestas (Fase 0) — pendientes de aprobación
+
+| ADR | Decisión | Alternativas descartadas | Motivo |
+|---|---|---|---|
+| ADR-C01 | **Paquetes**: tabla `inventory_bundles` + `inventory_bundle_items` (componente = artículo + cantidad + obligatorio/opcional). Una cotización de paquete **expande** a reservas por componente en la misma transacción; la reserva guarda `bundle_id` para trazabilidad. | Reservar el paquete como artículo propio | Evita doble conteo cuando un artículo pertenece a varios paquetes |
+| ADR-C02 | **Disponibilidad con tiempos**: columnas `prep_minutes`, `cleanup_minutes` por artículo (y por evento, opcional); el motor amplía el intervalo ocupado. Reservas temporales con `expires_at`, liberadas por tarea programada. | Calcular solo en frontend | La validación debe vivir en backend (`get_availability` existente) |
+| ADR-C03 | **Trabajos en segundo plano**: mantener cron + tablas de trabajo (patrón `notification_deliveries`) con bloqueo `SELECT … FOR UPDATE SKIP LOCKED`/`GET_LOCK` para varias instancias. Celery/RQ solo cuando el volumen lo justifique (Redis ya existe). | Celery inmediato | Menos infraestructura y costo; ya funciona |
+| ADR-C04 | **Cobro a clientes finales**: cada empresa conecta **su propia** cuenta de Mercado Pago (credenciales cifradas o OAuth de MP); EasiAcc nunca recibe fondos de terceros. Webhooks por empresa, idempotentes. | Cuenta única de EasiAcc (marketplace) | Riesgo legal/fiscal; requiere aprobación |
+| ADR-C05 | **CFDI**: adaptador a un PAC (p. ej. API REST de un proveedor autorizado); los CSD se cargan en el PAC, no en EasiAcc. Facturación de suscripciones EasiAcc separada de la de cada empresa. | Timbrado propio | Requisitos del SAT y custodia de certificados |
+| ADR-C06 | **Mapas/rutas**: Leaflet + teselas OpenStreetMap y geocodificación con límites de uso para el MVP; evaluar Google Routes/Mapbox cuando se necesite ETA con tráfico u optimización. | Google desde el inicio | Costo variable por solicitud |
+| ADR-C07 | **Móvil**: PWA (`@angular/service-worker`) + escaneo QR con la cámara del navegador; sin app nativa. Offline solo para listas de preparación con cola de sincronización idempotente. | App nativa | Costo y mantenimiento |
+| ADR-C08 | **IA**: servicio aislado con presupuesto por empresa, registro de uso y sin permisos de escritura sobre precios, contratos, cobros o mensajes sensibles. | IA con acciones directas | Riesgo y costo |
+| ADR-C09 | **Derechos por plan**: reutilizar `BillingPlanEntitlement` + módulos MOD-01 (+ acceso especial como WEB-01); validación siempre en backend. | Nuevo sistema de flags | Ya existe y está probado |
+| ADR-C10 | **CRM**: generalizar `web_leads`/`web_quote_requests` de WEB-01 a un pipeline con origen múltiple (no crear un segundo modelo de prospectos). | Tabla `leads` nueva | Evitar duplicación |

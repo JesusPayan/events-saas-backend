@@ -7,13 +7,21 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
-- **Paquetes de inventario** (INV-ADV-01): paquetes con componentes que se reservan juntos en un evento en una sola
-  transacción, sin sobreventa (prueba concurrente en MySQL); disponibilidad del paquete según el componente más escaso,
-  liberación parcial o total y bloqueo de cambios de componentes con reservas activas.
-- **Tiempos de preparación y limpieza** por artículo (INV-ADV-02) que amplían el periodo ocupado entre eventos.
-- **Apartados temporales**: `hold_minutes` opcional al reservar, confirmación (`/confirm`) y tarea
-  `scripts.expire_inventory_holds`; un apartado vencido deja de bloquear de inmediato.
-- Migración aditiva `c11000000001`. Detalle en `docs/architecture/INV-ADV-01-02-PAQUETES-Y-DISPONIBILIDAD.md`.
+- **EasiAcc Web** (WEB-01, migración `c10000000001`): página pública por empresa generada en el servidor
+  (`/e/<slug>` y host dedicado `eventos.easiacc.com/<slug>`), plantilla configurable (marca, colores, tipografía,
+  secciones), catálogo digital que reutiliza ofertas e inventario sin exponer costos ni existencias, paquetes, galería
+  con imágenes optimizadas (WebP, sin metadatos, cuotas), preguntas frecuentes, botón de WhatsApp, SEO (canonical,
+  Open Graph, Schema.org, sitemap y robots) y código QR.
+- Solicitudes de cotización en línea con folio `SOL-WEB-AAAA-000001`, prospectos sin duplicados, protección contra
+  spam (token firmado, campo trampa, límites por IP y por empresa, Turnstile opcional) y consentimiento del aviso de
+  privacidad de la empresa. No reservan inventario ni crean eventos o contratos.
+- Seguimiento comercial (estados, responsable, actividades, próximo contacto, motivo de pérdida), conversión a cliente
+  y borrador para el formulario de cotización existente; análisis interno de disponibilidad.
+- Notificaciones dentro de la aplicación y por correo con reintentos e idempotencia; comandos `flask website …` para cron.
+- Indicadores de la página (visitas, solicitudes, cotizado, aceptado y cobrado) y panel de plataforma (suspender,
+  reactivar, acceso especial auditado).
+- Derecho de plan `website` solo en Empresarial (sin cambios de precios); permisos `website.manage` y `website.requests`.
+- Dependencia `segno` (QR). Documentación en `docs/web/` y rutas en `openapi.json`.
 
 ## [1.4.0] — 2026-11-28
 
