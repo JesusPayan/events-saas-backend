@@ -5,3 +5,7 @@
 5 9 * * * root cd /opt/eventos/deploy && flock -n /run/eventos-reconcile.lock docker compose --env-file env/stack.env exec -T backend python -m scripts.reconcile_mercadopago --apply >> /var/log/eventos-reconcile.log 2>&1
 # Prueba de restauración semanal (domingo) sobre el backup más reciente
 30 10 * * 0 root /opt/eventos/deploy/scripts/restore-check.sh "$(ls -1d /var/backups/eventos/*/ | tail -1)" >> /var/log/eventos-restore-check.log 2>&1
+# WEB-01: correos pendientes (reintentos), recordatorios de seguimiento y limpieza de imágenes huérfanas.
+*/5 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website send-notifications >> /var/log/eventos-web.log 2>&1
+0 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website reminders >> /var/log/eventos-web.log 2>&1
+30 3 * * 0 root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website cleanup-media >> /var/log/eventos-web.log 2>&1

@@ -26,16 +26,16 @@ def count(model):
 
 
 def test_seed_creates_three_plans_six_prices_and_entitlements(catalog_app):
-    assert seed_billing_catalog() == {"plans": 3, "prices": 6, "entitlements": 21}
+    assert seed_billing_catalog() == {"plans": 3, "prices": 6, "entitlements": 24}
     assert count(BillingPlan) == 3
     assert count(BillingPlanPrice) == 6
-    assert count(BillingPlanEntitlement) == 21
+    assert count(BillingPlanEntitlement) == 24
 
 
 def test_seed_is_idempotent(catalog_app):
     seed_billing_catalog()
     assert seed_billing_catalog() == {"plans": 0, "prices": 0, "entitlements": 0}
-    assert (count(BillingPlan), count(BillingPlanPrice), count(BillingPlanEntitlement)) == (3, 6, 21)
+    assert (count(BillingPlan), count(BillingPlanPrice), count(BillingPlanEntitlement)) == (3, 6, 24)
 
 
 @pytest.mark.parametrize("code,monthly,annual", [
@@ -82,7 +82,7 @@ def test_existing_entitlement_conflict_rolls_back(catalog_app):
     db.session.commit()
     with pytest.raises(CatalogConflict):
         seed_billing_catalog()
-    assert count(BillingPlanEntitlement) == 21
+    assert count(BillingPlanEntitlement) == 24
 
 
 def test_catalog_read_service_exposes_seed(catalog_app):
@@ -90,7 +90,7 @@ def test_catalog_read_service_exposes_seed(catalog_app):
     items = list_active_plans()
     assert len(items) == 3
     assert {p["code"] for p in items} == {"basic", "professional", "enterprise"}
-    assert all(len(p["prices"]) == 2 and len(p["entitlements"]) == 7 for p in items)
+    assert all(len(p["prices"]) == 2 and len(p["entitlements"]) == 8 for p in items)
 
 
 def test_reseed_accepts_operator_versioned_prices(catalog_app):

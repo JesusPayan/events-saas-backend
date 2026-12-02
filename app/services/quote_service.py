@@ -36,6 +36,8 @@ def serialize_item(item, names=None):
         "network_offer_id": item.network_offer_id,
         "cost_unit_price": str(item.cost_unit_price) if item.cost_unit_price is not None else None,
         "cost_status": item.cost_status,
+        # INV-ADV-03: kit de inventario.
+        "bundle_id": item.bundle_id,
         "id": item.id,
         "inventory_item_id": item.inventory_item_id,
         "item_type": item.item_type,
@@ -326,6 +328,10 @@ def change_quote_status(
                 status_code=409,
             )
 
+    if new_status == "accepted":
+        # INV-ADV-03: aceptar reserva los componentes de los kits cotizados (todo o nada).
+        reserve_quote_bundles(tenant_id, quote, user_id)
+
     quote.status = new_status
 
     db.session.add(
@@ -555,3 +561,31 @@ def network_requests_item(supplier_tenant_id, item_id):
     rows = _network_rows(supplier_tenant_id, item_id)
     names = _item_names(None, [r[0] for r in rows])
     return _request_dict(*rows[0], names) if rows else None
+
+
+def reserve_quote_bundles(tenant_id, quote, user_id):
+    """Suma a las reservas de kits del evento las cantidades de las partidas de kit.
+
+    Usa el mismo motor que la reserva manual (bloqueo por artículo, sin sobreventa). Si un
+    componente no alcanza no se reserva nada y la cotización no se acepta.
+    """
+    from app.models.inventory_bundle import InventoryBundleReservation
+    from app.services.inventory_bundles import BundleError, set_bundle_reservation
+
+    wanted = {}
+    for item in quote.items:
+        if item.bundle_id is not None:
+            wanted[item.bundle_id] = wanted.get(item.bundle_id, 0) + int(item.quantity)
+    for bundle_id in sorted(wanted):
+        current = db.session.scalar(select(InventoryBundleReservation).where(
+            InventoryBundleReservation.tenant_id == tenant_id,
+            InventoryBundleReservation.event_id == quote.event_id,
+            InventoryBundleReservation.bundle_id == bundle_id))
+        already = current.quantity if current is not None and current.status == "reserved" else 0
+        try:
+            set_bundle_reservation(tenant_id, quote.event_id, bundle_id, already + wanted[bundle_id], user_id)
+        except BundleError as exc:
+            raise QuoteValidationError(
+                {"items": "bundle_unavailable", "bundle_id": bundle_id, "reason": exc.code, **exc.extra},
+                status_code=409 if exc.status != 400 else 400,
+            ) from exc

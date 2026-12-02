@@ -19,3 +19,5 @@ requests>=2.32,<3
 gunicorn>=23,<28
 redis>=5,<7
 tzdata==2025.2
+# WEB-01: código QR (PNG/SVG) de la página pública; puro Python, sin dependencias.
+segno==1.6.6

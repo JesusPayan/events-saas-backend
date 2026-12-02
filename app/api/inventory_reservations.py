@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, request, jsonify, g
 from sqlalchemy import select
@@ -19,7 +19,11 @@ from app.services.inventory_reservation_audit import (
 )
 
 from app.services.inventory_reservations import (
-    get_availability
+    HOLD_MAX_MINUTES,
+    HOLD_MIN_MINUTES,
+    HOLD_STATUS,
+    get_availability,
+    utc_now,
 )
 
 from app.services.inventory_movements import (
@@ -173,6 +177,18 @@ def create_reservation(event_id):
     ):
         return jsonify(error="invalid_payload"), 400
 
+    # INV-ADV-02: apartado temporal opcional (minutos). Sin el campo, la reserva queda confirmada.
+    hold_minutes = data.get("hold_minutes")
+    if hold_minutes is not None and (
+        type(hold_minutes) is not int
+        or not HOLD_MIN_MINUTES <= hold_minutes <= HOLD_MAX_MINUTES
+    ):
+        return jsonify(
+            error="invalid_hold_minutes",
+            min=HOLD_MIN_MINUTES,
+            max=HOLD_MAX_MINUTES,
+        ), 400
+
     try:
         idempotency = acquire_idempotency(
             tenant_id=g.tenant_id,
@@ -182,6 +198,7 @@ def create_reservation(event_id):
                 "event_id": event_id,
                 "inventory_item_id": item_id,
                 "quantity": quantity,
+                **({"hold_minutes": hold_minutes} if hold_minutes is not None else {}),
             },
         )
         if idempotency.error:
@@ -252,6 +269,16 @@ def create_reservation(event_id):
         previous_quantity = existing.quantity if existing is not None else None
         previous_status = existing.status if existing is not None else None
 
+        # Un apartado no puede rebajar una reserva ya confirmada.
+        if hold_minutes is not None and previous_status == "reserved":
+            db.session.rollback()
+            return jsonify(error="reservation_already_confirmed"), 409
+        new_status = HOLD_STATUS if hold_minutes is not None else "reserved"
+        expires_at = (
+            utc_now() + timedelta(minutes=hold_minutes)
+            if hold_minutes is not None else None
+        )
+
         if existing is not None:
             summary = get_movement_summary(g.tenant_id, existing.id)
             dispatched = summary["quantity_dispatched"]
@@ -267,14 +294,15 @@ def create_reservation(event_id):
                 ), 409
 
             if (
-                existing.status == "cancelled"
+                existing.status in ("cancelled", "expired")
                 and (dispatched > 0 or returned > 0 or outstanding > 0)
             ):
                 db.session.rollback()
                 return jsonify(error="reservation_has_movements"), 409
 
             existing.quantity = quantity
-            existing.status = "reserved"
+            existing.status = new_status
+            existing.expires_at = expires_at
             reservation = existing
             status_code = 200
         else:
@@ -283,7 +311,8 @@ def create_reservation(event_id):
                 event_id=event_id,
                 inventory_item_id=item_id,
                 quantity=quantity,
-                status="reserved",
+                status=new_status,
+                expires_at=expires_at,
             )
             db.session.add(reservation)
             status_code = 201
@@ -299,8 +328,10 @@ def create_reservation(event_id):
         )
         if changed:
             action = (
-                "created" if existing is None
-                else "reactivated" if previous_status == "cancelled"
+                ("held" if new_status == HOLD_STATUS else "created") if existing is None
+                else "held" if new_status == HOLD_STATUS
+                else "hold_confirmed" if previous_status == HOLD_STATUS
+                else "reactivated" if previous_status in ("cancelled", "expired")
                 else "updated"
             )
             audit_reservation(
@@ -429,6 +460,106 @@ def cancel_reservation(event_id, reservation_id):
             new_quantity=reservation.quantity,
             previous_status=previous_status,
             new_status=reservation.status,
+        )
+        complete_idempotency(idempotency.record, 200, body)
+        db.session.commit()
+        return jsonify(body), 200
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+
+# ==================================================
+# CONFIRMAR APARTADO TEMPORAL (INV-ADV-02)
+# ==================================================
+
+@bp.patch(
+    "/events/<int:event_id>/reservations/"
+    "<int:reservation_id>/confirm"
+)
+@tenant_permission("inventory.create")
+def confirm_hold(event_id, reservation_id):
+    try:
+        idempotency = acquire_idempotency(
+            tenant_id=g.tenant_id,
+            operation="reservation.confirm",
+            resource=f"event:{event_id}:reservation:{reservation_id}",
+            payload={"event_id": event_id, "reservation_id": reservation_id},
+        )
+        if idempotency.error:
+            return idempotency_error_response(idempotency)
+        if idempotency.replay_status is not None:
+            body = idempotency.replay_body
+            status = idempotency.replay_status
+            db.session.rollback()
+            return jsonify(body), status
+
+        reservation = db.session.scalar(
+            select(InventoryReservation).where(
+                InventoryReservation.id == reservation_id,
+                InventoryReservation.event_id == event_id,
+                InventoryReservation.tenant_id == g.tenant_id,
+            )
+        )
+        if reservation is None:
+            db.session.rollback()
+            return jsonify(error="reservation_not_found"), 404
+
+        # Mismo orden de bloqueo que al reservar: primero el artículo.
+        item = db.session.scalar(
+            select(InventoryItem).where(
+                InventoryItem.id == reservation.inventory_item_id,
+                InventoryItem.tenant_id == g.tenant_id,
+            ).with_for_update()
+        )
+        reservation = db.session.scalar(
+            select(InventoryReservation).where(
+                InventoryReservation.id == reservation_id,
+                InventoryReservation.tenant_id == g.tenant_id,
+            ).with_for_update()
+        )
+        if reservation.status != HOLD_STATUS:
+            db.session.rollback()
+            return jsonify(error="reservation_not_held", status=reservation.status), 409
+        if reservation.expires_at is None or reservation.expires_at <= utc_now():
+            db.session.rollback()
+            return jsonify(error="hold_expired"), 409
+
+        event = db.session.scalar(
+            select(Event).where(Event.id == event_id, Event.tenant_id == g.tenant_id)
+        )
+        if event is None or event.status in ("cancelled", "completed"):
+            db.session.rollback()
+            return jsonify(error="event_not_reservable"), 409
+        if not item.is_active:
+            db.session.rollback()
+            return jsonify(error="item_inactive"), 409
+
+        availability = get_availability(
+            g.tenant_id, item.id, event.starts_at, event.ends_at, exclude_event_id=event_id,
+        )
+        if reservation.quantity > availability["quantity_available"]:
+            db.session.rollback()
+            return jsonify(
+                error="insufficient_inventory",
+                available=availability["quantity_available"],
+                requested=reservation.quantity,
+            ), 409
+
+        reservation.status = "reserved"
+        reservation.expires_at = None
+        db.session.flush()
+        body = reservation.to_dict()
+        audit_reservation(
+            tenant_id=g.tenant_id,
+            reservation_id=reservation.id,
+            action="hold_confirmed",
+            changed_by=g.user.id,
+            previous_quantity=reservation.quantity,
+            new_quantity=reservation.quantity,
+            previous_status=HOLD_STATUS,
+            new_status="reserved",
         )
         complete_idempotency(idempotency.record, 200, body)
         db.session.commit()

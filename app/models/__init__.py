@@ -3,6 +3,7 @@ from app.models import platform as _platform  # noqa: F401  ROLES-01
 from app.models import catalog as _catalog  # noqa: F401  CAT-01
 from app.models import modules as _modules  # noqa: F401  MOD-01
 from app.models import finance as _finance  # noqa: F401  FIN-01
+from app.models import website as _website  # noqa: F401  WEB-01
 from .quote import Quote
 from .quote_item import QuoteItem
 from .quote_version import QuoteVersion

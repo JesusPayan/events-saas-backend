@@ -4,6 +4,56 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [1.5.0] — 2026-12-02
+
+Sprints S1–S3 del roadmap competitivo (COMP-00). Migraciones aditivas `c10000000001` → `c13000000001`
+(aplicar con `flask db upgrade`; ver `docs/operations/MIGRATION-v1.5.0.md`). Sin cambios de precios de planes.
+
+
+
+### Añadido
+- **Métricas SaaS de EasiAcc** (PLATFORM-ADV-01): `GET /api/v1/platform/metrics?month=YYYY-MM` con MRR, ARR, ARPU,
+  empresas que pagan, pruebas vigentes, MRR por plan, churn y conversión de pruebas del mes, LTV, CAC, cobrado neto,
+  egresos por categoría, flujo neto registrado, margen y serie de cobrado neto de 12 meses. Solo con
+  `platform.finance.read`. Sin datos suficientes el valor es `null`; nunca se estima.
+  Definiciones en `docs/finance/PLATFORM-ADV-01-METRICAS-SAAS.md`. Sin migración.
+- **Kits de inventario** (INV-ADV-01): kits con componentes que se reservan juntos en un evento en una sola
+  transacción, sin sobreventa (prueba concurrente en MySQL); disponibilidad del kit según el componente más escaso,
+  liberación parcial o total y bloqueo de cambios de componentes con reservas activas.
+- **Tiempos de preparación y limpieza** por artículo (INV-ADV-02) que amplían el periodo ocupado entre eventos.
+- **Apartados temporales**: `hold_minutes` opcional al reservar, confirmación (`/confirm`) y tarea
+  `scripts.expire_inventory_holds`; un apartado vencido deja de bloquear de inmediato.
+  Migración aditiva `c11000000001`. Detalle en `docs/architecture/INV-ADV-01-02-PAQUETES-Y-DISPONIBILIDAD.md`.
+- **Pipeline de ventas** (SALES-ADV-01): `GET /sales/pipeline` por etapa con valor, probabilidad (capturada o de la
+  etapa), valor ponderado, totales y tasa de cierre; alta manual de oportunidades (`POST /sales/opportunities`) y
+  cambio de etapa, valor y probabilidad (`PATCH`). Reutiliza las solicitudes de WEB-01 (ADR-C10). Migración aditiva
+  `c13000000001` (`origin`, `title`, `estimated_value`, `probability`; `privacy_accepted_at` admite NULL para las manuales).
+- **Listas de preparación y de carga** (LOG-ADV-01): `GET /events/<id>/pick-list` (JSON) y `pick-list.pdf?kind=`
+  `preparation|loading`, por categoría, con aporte de kits, preparado en logística, ya entregado, por cargar, apartados
+  marcados y hora sugerida para empezar a preparar. Sin migración.
+- **Rol de plataforma «Finanzas»** (FIN-02, decisión del dueño): consulta finanzas y métricas SaaS de EasiAcc en solo
+  lectura; lo asigna únicamente el dueño. Soporte y Auditoría siguen reservados.
+- Decisiones de lanzamiento documentadas: sin revocar periodo por reembolso/contracargo, archivado bloqueado con
+  renovación automática, solo MXN/USD sin tipo de cambio y **CFDI como requisito de lanzamiento** (CFDI-01).
+- **Kits en cotizaciones** (INV-ADV-03): partida `bundle_id` (precio y descripción del kit por omisión); al aceptar la
+  cotización se reservan los componentes en el evento sin sobreventa, o la aceptación se rechaza con el detalle del
+  faltante. Las partidas de inventario sueltas no cambian. Migración aditiva `c12000000001`.
+- **EasiAcc Web** (WEB-01, migración `c10000000001`): página pública por empresa generada en el servidor
+  (`/e/<slug>` y host dedicado `eventos.easiacc.com/<slug>`), plantilla configurable (marca, colores, tipografía,
+  secciones), catálogo digital que reutiliza ofertas e inventario sin exponer costos ni existencias, paquetes, galería
+  con imágenes optimizadas (WebP, sin metadatos, cuotas), preguntas frecuentes, botón de WhatsApp, SEO (canonical,
+  Open Graph, Schema.org, sitemap y robots) y código QR.
+- Solicitudes de cotización en línea con folio `SOL-WEB-AAAA-000001`, prospectos sin duplicados, protección contra
+  spam (token firmado, campo trampa, límites por IP y por empresa, Turnstile opcional) y consentimiento del aviso de
+  privacidad de la empresa. No reservan inventario ni crean eventos o contratos.
+- Seguimiento comercial (estados, responsable, actividades, próximo contacto, motivo de pérdida), conversión a cliente
+  y borrador para el formulario de cotización existente; análisis interno de disponibilidad.
+- Notificaciones dentro de la aplicación y por correo con reintentos e idempotencia; comandos `flask website …` para cron.
+- Indicadores de la página (visitas, solicitudes, cotizado, aceptado y cobrado) y panel de plataforma (suspender,
+  reactivar, acceso especial auditado).
+- Derecho de plan `website` solo en Empresarial (sin cambios de precios); permisos `website.manage` y `website.requests`.
+- Dependencia `segno` (QR). Documentación en `docs/web/` y rutas en `openapi.json`.
+
 ## [1.4.0] — 2026-11-28
 
 ### Añadido

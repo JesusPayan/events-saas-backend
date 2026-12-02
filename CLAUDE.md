@@ -14,7 +14,8 @@ Repositorios (mismo dueño, `JesusPayan`):
 - **Backend** (este): `events-saas-backend` — Flask + MySQL.
 - **Frontend**: `event-saas-frontend` — Angular 20 (ver su `CLAUDE.md`).
 
-Versión actual: **v1.4.0** (MOD-01 + FIN-01) en `development`; `master` = último release etiquetado (v1.2.0).
+Versión actual: **v1.5.0** (S1–S3 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+listas de preparación, pipeline de ventas, rol «Finanzas»); `master` = último release etiquetado.
 La versión técnica 1.1.0 corresponde al lanzamiento comercial «EasiAcc Events 1.0».
 
 ## Stack
@@ -34,7 +35,7 @@ app/
   api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
   services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
   models/                modelos SQLAlchemy por dominio
-migrations/versions/     cadena Alembic … → c07000000001 → c08000000001 → c09000000001 (head)
+migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 (head)
 scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
 tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
 docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
@@ -44,8 +45,9 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
 - **Multi-tenant**: cada petición de organización lleva `X-Tenant-ID`; `tenant_permission(perm)` valida
   membresía (o acceso delegado de solo lectura), organización activa, permiso RBAC y **módulo activo**.
   Nunca confíes en un `tenant_id` del cuerpo o la URL; usa `g.tenant_id`.
-- **Roles de plataforma** (ROLES-01): `platform_owner`, `platform_admin`, `promoter`; roles reservados
-  (Soporte, Finanzas, Auditoría) existen pero **no se habilitan**. `platform_permission(perm)`.
+- **Roles de plataforma** (ROLES-01): `platform_owner`, `platform_admin`, `promoter` y `finance` (FIN-02: solo lectura
+  de finanzas y métricas, lo asigna solo el dueño); Soporte y Auditoría siguen reservados y **no se habilitan**.
+  `platform_permission(perm)`.
 - **Auditoría**: `record_audit(...)` en `platform_service` → tabla `audit_events`, con `correlation_id`
   (de `X-Request-ID` saneado). Toda acción administrativa o de configuración debe auditarse.
 - **Catálogo** (CAT-01) y **red** (NET-01): ofertas propias o compartidas; en partidas de red el proveedor
@@ -62,8 +64,14 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   `contract_payments` confirmados) sin copiarlos; solo los egresos manuales viven en `finance_expenses`
   (con `finance_expense_revisions`). Totales por moneda, sin conversión; «flujo neto registrado», no utilidad.
   Permisos `finance.read|manage` (empresa) y `platform.finance.read|manage` (dueño). Ver `docs/finance/`.
+- **EasiAcc Web (WEB-01)**: páginas públicas generadas con Jinja (`app/api/public_site.py`, `app/templates/website/`),
+  administración en `app/api/website.py`. Acceso = derecho de plan `website` (Empresarial) o acceso especial de la
+  plataforma; se valida siempre en el servidor. Las solicitudes públicas nunca reservan inventario ni crean eventos.
+  Ver `docs/web/`.
 - **Estado de empresas (TEN-ADM)**: `active` / `suspended` / `archived` (baja lógica). Desactivar y archivar
   exigen motivo; archivar se bloquea con renovación automática; nunca tocar cobros desde estas acciones.
+- **Políticas decididas** (`docs/project/LAUNCH-FINDINGS-v1.4.0.md`): un reembolso o contracargo de suscripción no
+  revoca el periodo pagado; solo MXN/USD, totales por moneda y sin tipo de cambio.
 
 ## Entorno local y pruebas
 ```bash
@@ -79,7 +87,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **443 passed** (v1.4.0). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **474 passed** (con SALES-ADV-01). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
@@ -101,7 +109,7 @@ python -m pytest -q -p no:cacheprovider
 - No usar `git reset --hard`, `git clean -fd`, force push ni borrar cambios locales sin aprobación.
 - No desplegar, crear recursos cloud, ejecutar cobros reales, modificar producción, Mercado Pago
   o Brevo sin autorización.
-- No cambiar precios ni condiciones de planes. No habilitar roles reservados.
+- No cambiar precios ni condiciones de planes. No habilitar roles reservados (Soporte, Auditoría).
 - No reconstruir desde cero, no romper contratos de API (solo cambios compatibles), no migraciones
   destructivas, no desactivar ni borrar pruebas o validaciones de seguridad.
 - No inventar resultados, precios, testimonios, estadísticas ni funcionalidades.
@@ -109,11 +117,12 @@ python -m pytest -q -p no:cacheprovider
   de API, infraestructura de producción, cambios mayores de arquitectura o ampliación de alcance.
 
 ## Pendientes conocidos para producción
-Servidores en Linode + DNS en Cloudflare, Mercado Pago en producción y prueba del webhook, revisión
+**CFDI de los cobros de EasiAcc (requisito de lanzamiento, CFDI-01)**, servidores en Linode + DNS en Cloudflare,
+Mercado Pago en producción y prueba del webhook, revisión
 legal (aviso de privacidad y términos, incluido el intercambio de datos de clientes en la red),
 respaldos con prueba de restauración, monitoreo externo, rotación de llaves SMTP, 2FA (fuera de alcance aún).
 
 ## Fuera de alcance (no implementar sin pedido explícito)
-CFDI, edición de cotizaciones emitidas, imágenes de ofertas, portal del cliente, reservas automáticas
+CFDI de las empresas a sus clientes (el de los cobros de EasiAcc sí está en alcance: CFDI-01), edición de cotizaciones emitidas, imágenes de ofertas, portal del cliente, reservas automáticas
 entre organizaciones, comisiones de promotores, pagos entre empresas, 2FA, marketplace, POS,
 contabilidad, nómina.
