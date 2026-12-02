@@ -105,6 +105,7 @@ BLUEPRINT_MODULES = {
     "clients": "CORE_CLIENTS",
     "events": "CORE_EVENTS",
     "quotes": "COMMERCIAL_QUOTES",
+    "sales_pipeline": "COMMERCIAL_QUOTES",
     "contracts": "COMMERCIAL_CONTRACTS",
     "contract_documents": "COMMERCIAL_CONTRACTS",
     "contract_signature_admin": "COMMERCIAL_CONTRACTS",

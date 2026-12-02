@@ -154,6 +154,10 @@ class WebQuoteRequest(db.Model):
         db.UniqueConstraint("tenant_id", "folio", name="uq_web_requests_folio"),
         db.Index("ix_web_requests_tenant_status", "tenant_id", "status", "created_at"),
         db.Index("ix_web_requests_dedupe", "tenant_id", "dedupe_hash", "created_at"),
+        db.CheckConstraint("origin IN ('web', 'manual')", name="ck_web_requests_origin"),
+        db.CheckConstraint("probability IS NULL OR (probability >= 0 AND probability <= 100)",
+                           name="ck_web_requests_probability"),
+        db.CheckConstraint("estimated_value IS NULL OR estimated_value >= 0", name="ck_web_requests_value"),
     )
 
     id = db.Column(_PK, primary_key=True, autoincrement=True)
@@ -173,7 +177,8 @@ class WebQuoteRequest(db.Model):
     source = db.Column(db.String(20), nullable=False, default="landing")
     utm = db.Column(db.JSON, nullable=True)
     referrer_host = db.Column(db.String(120), nullable=True)
-    privacy_accepted_at = db.Column(db.DateTime, nullable=False)
+    # Solo las solicitudes del sitio público (origin = web) registran aceptación del aviso de privacidad.
+    privacy_accepted_at = db.Column(db.DateTime, nullable=True)
     privacy_hash = db.Column(db.String(64), nullable=True)
     dedupe_hash = db.Column(db.String(64), nullable=False)
     assigned_to = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
@@ -183,6 +188,11 @@ class WebQuoteRequest(db.Model):
     client_id = db.Column(db.BigInteger, db.ForeignKey("clients.id"), nullable=True)
     event_id = db.Column(db.BigInteger, db.ForeignKey("events.id"), nullable=True)
     quote_id = db.Column(db.BigInteger, db.ForeignKey("quotes.id"), nullable=True)
+    # SALES-ADV-01: datos de la oportunidad en el pipeline de ventas.
+    origin = db.Column(db.String(10), nullable=False, default="web", server_default="web")
+    title = db.Column(db.String(180), nullable=True)
+    estimated_value = db.Column(db.Numeric(14, 2), nullable=True)
+    probability = db.Column(db.Integer, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
