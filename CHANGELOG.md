@@ -7,6 +7,9 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Añadido
+- **Listas de preparación y de carga** (LOG-ADV-01): `GET /events/<id>/pick-list` (JSON) y `pick-list.pdf?kind=`
+  `preparation|loading`, por categoría, con aporte de kits, preparado en logística, ya entregado, por cargar, apartados
+  marcados y hora sugerida para empezar a preparar. Sin migración.
 - **Rol de plataforma «Finanzas»** (FIN-02, decisión del dueño): consulta finanzas y métricas SaaS de EasiAcc en solo
   lectura; lo asigna únicamente el dueño. Soporte y Auditoría siguen reservados.
 - Decisiones de lanzamiento documentadas: sin revocar periodo por reembolso/contracargo, archivado bloqueado con

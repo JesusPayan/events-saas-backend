@@ -122,6 +122,7 @@ BLUEPRINT_MODULES = {
     "inventory_replenishments": "INVENTORY",
     "inventory_reservations": "INVENTORY",
     "inventory_bundles": "INVENTORY",
+    "pick_lists": "INVENTORY",
     "logistics": "LOGISTICS",
     "catalog": "COMMERCIAL_CATALOG",
     "members": "TEAM_MANAGEMENT",
