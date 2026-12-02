@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [1.6.0] — 2026-12-02
+
+Sprint S4 del roadmap competitivo (COMP-00). Migraciones aditivas `c14000000001` y `c15000000001`
+(ver `docs/operations/MIGRATION-v1.6.0.md`). Sin cambios de precios de planes.
+
+### Añadido
+- **Cotización interactiva por enlace** (CUSTOMER-PORTAL-01): enlace para el cliente final (token solo en hash, en el
+  `#fragmento`, con vencimiento y revocación) para ver la cotización, descargar el PDF, aceptarla o pedir cambios sin
+  cuenta; aceptar usa el flujo normal (partidas pendientes, kits) y rechaza versiones desactualizadas; notificación a
+  la empresa y oportunidad ligada a Ganado. Migración aditiva `c15000000001`.
+- **Edición de cotizaciones con versiones** (SALES-ADV-02): `PUT /quotes/<id>` en borrador o enviada guarda antes la
+  versión anterior (`GET /quotes/<id>/versions[/<n>]`); **duplicar** (`POST /quotes/<id>/duplicate`, opcionalmente a
+  otro evento) y **plantillas** (`/quote-templates`, `POST /quotes/<id>/save-as-template`). Migración aditiva
+  `c14000000001`. Las cotizaciones con partidas de la red no se editan (se duplican).
+
 ## [1.5.0] — 2026-12-02
 
 Sprints S1–S3 del roadmap competitivo (COMP-00). Migraciones aditivas `c10000000001` → `c13000000001`
