@@ -4,6 +4,21 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Agregado
+- **OpenAPI de S1–S4** (TECH-04): `openapi.json` documenta las 32 operaciones de kits y disponibilidad, listas de
+  preparación, edición/versiones/plantillas de cotizaciones, enlace de cotización para el cliente (rutas públicas),
+  pipeline de ventas y métricas SaaS, con permisos, esquema de seguridad, parámetros y códigos de respuesta.
+- `tests/test_openapi_coverage.py`: toda ruta nueva de `/api/v1` debe estar en `openapi.json`; las 161 rutas
+  heredadas sin documentar quedan en `tests/openapi_undocumented_baseline.txt`, que solo puede reducirse. También
+  verifica que cada operación documentada exista, que los parámetros de ruta estén declarados y que la
+  especificación sea OpenAPI 3.0 válida (`openapi-spec-validator`, agregado a `requirements-ci.txt`).
+
+### Corregido
+- `openapi.json` ya es una especificación válida: se declararon 20 parámetros de ruta faltantes (WEB-01 y
+  anteriores) y `QuoteItemInput.quantity` usa `exclusiveMinimum` booleano como exige OpenAPI 3.0.
+
 ## [1.6.3] — 2026-12-03
 
 Mantenimiento del backend; compatible con el frontend v1.6.2. Sin cambios de API ni migraciones nuevas.
