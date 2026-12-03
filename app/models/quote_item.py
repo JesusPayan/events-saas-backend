@@ -97,6 +97,8 @@ class QuoteItem(db.Model):
             name="ck_quote_items_inventory_type",
         ),
         db.Index("ix_quote_items_tenant_quote", "tenant_id", "quote_id"),
+        # INV-ADV-03 (migración c12000000001).
+        db.Index("ix_quote_items_tenant_bundle", "tenant_id", "bundle_id"),
         ForeignKeyConstraint(
             ["tenant_id", "offer_id"],
             ["catalog_offers.tenant_id", "catalog_offers.id"],
