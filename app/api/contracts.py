@@ -48,13 +48,17 @@ def create_contract_endpoint():
     if not isinstance(data, dict):
         return jsonify(error="invalid_json"), 400
 
-    if set(data) != {"quote_id"}:
+    if "quote_id" not in data or set(data) - {"quote_id", "template_id"}:
         return jsonify(
             error="invalid_fields",
-            message="Solo se permite quote_id.",
+            message="Solo se permiten quote_id y template_id.",
         ), 400
 
     quote_id = data.get("quote_id")
+    template_id = data.get("template_id")
+    if template_id is not None and (isinstance(template_id, bool) or not isinstance(template_id, int)
+                                    or template_id <= 0):
+        return jsonify(error="invalid_template_id"), 400
 
     if (
         isinstance(quote_id, bool)
@@ -70,6 +74,7 @@ def create_contract_endpoint():
             tenant_id=g.tenant_id,
             quote_id=quote_id,
             user_id=g.user.id,
+            template_id=template_id,
         )
 
         return jsonify(

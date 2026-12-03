@@ -7,6 +7,12 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Agregado
+- **Plantillas de contrato** (CTR-01, S5): cláusulas reutilizables por empresa con variables de una lista cerrada
+  (empresa, cliente, evento, contrato, cotización y calendario de pagos) en `/contract-templates` (CRUD, vista previa
+  con un contrato, una predeterminada, baja lógica; auditado). `POST /contracts` acepta `template_id` opcional
+  (sin él se usa la predeterminada o, si no hay, los términos de la cotización como antes) y
+  `PUT /contracts/{id}/terms` fija los términos desde una plantilla o texto libre solo en contratos en borrador sin
+  invitaciones de firma. El texto se guarda renderizado en el contrato. Migración aditiva `c18000000001`.
 - **Recordatorios internos de pago** (PAY-03, S5): comando de cron idempotente `flask payments reminders` que avisa en
   la campana a quien gestiona pagos (`contracts.update`) de los plazos por vencer (3 días o menos) y vencidos (al
   vencer y cada 7 días); se vuelve a avisar si el plazo se reprograma. Nunca contacta al cliente final. Línea nueva
@@ -33,6 +39,8 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 - Diseño en `docs/payments/PAY-01-MERCADOPAGO-CONNECT.md`; variables nuevas en `.env.example`.
 
 ### Cambiado
+- `ContractItem` y `ContractStatusHistory` declaran su llave primaria con la variante de SQLite (sin cambios en
+  MySQL), lo que permite probar la creación de contratos en las pruebas unitarias.
 - Los recibos muestran el método «Mercado Pago (en línea)».
 - `GET /capabilities` agrega `features.online_payments` (estado de la bandera, informativo) para que la interfaz
   muestre la opción solo cuando la plataforma la activó.
