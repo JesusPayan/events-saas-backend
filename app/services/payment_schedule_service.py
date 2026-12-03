@@ -197,3 +197,55 @@ def upcoming(tenant_id, days=14):
                              "currency": contract.currency})
     rows.sort(key=lambda r: (r["due_date"], r["contract_number"], r["sequence"]))
     return {"today": today.isoformat(), "days": days, "items": rows}
+
+
+# ----------------------------------------------------------------------------
+# PAY-03: recordatorios internos de pago (cron; idempotente)
+# ----------------------------------------------------------------------------
+
+REMINDER_DAYS_BEFORE = 3
+OVERDUE_REPEAT_DAYS = 7
+
+
+def _money(value, currency):
+    return f"${Decimal(value):,.2f} {currency}"
+
+
+def queue_payment_reminders():
+    """Notifica a quien gestiona pagos (``contracts.update``) los plazos por vencer y vencidos.
+
+    - Por vencer: un aviso cuando faltan ``REMINDER_DAYS_BEFORE`` días o menos.
+    - Vencido: un aviso al vencer y uno más cada ``OVERDUE_REPEAT_DAYS`` días mientras siga sin cubrirse.
+    La clave de deduplicación incluye la fecha límite: si el plazo se reprograma, se vuelve a avisar.
+    Solo notificaciones dentro de EasiAcc; nunca se contacta al cliente final.
+    """
+    from app.services.website_service import notify
+    horizon = datetime.now(timezone.utc).date() + timedelta(days=REMINDER_DAYS_BEFORE + 1)
+    tenant_ids = db.session.scalars(select(ContractPaymentInstallment.tenant_id).join(
+        Contract, (Contract.id == ContractPaymentInstallment.contract_id)
+        & (Contract.tenant_id == ContractPaymentInstallment.tenant_id)
+    ).join(Tenant, Tenant.id == ContractPaymentInstallment.tenant_id).where(
+        Contract.status == "active", Tenant.status == "active",
+        ContractPaymentInstallment.due_date <= horizon).distinct()).all()
+    created = 0
+    for tenant_id in tenant_ids:
+        for item in upcoming(tenant_id, days=REMINDER_DAYS_BEFORE)["items"]:
+            days = item["days_until_due"]
+            due = date.fromisoformat(item["due_date"])
+            pending = _money(item["pending_amount"], item["currency"])
+            link = f"/contracts/{item['contract_id']}/payments"
+            if item["status"] == "overdue":
+                late = -days
+                key = f"installment:{item['id']}:overdue:{item['due_date']}:{(late - 1) // OVERDUE_REPEAT_DAYS}"
+                created += notify(tenant_id, "payment.installment_overdue",
+                                  f"Pago vencido · {item['contract_number']} · {item['label']}",
+                                  f"Venció el {due:%d/%m/%Y} ({late} día{'s' if late != 1 else ''}). Pendiente: {pending}.",
+                                  link, key, permission="contracts.update")
+            elif 0 <= days <= REMINDER_DAYS_BEFORE:
+                when = "hoy" if days == 0 else f"el {due:%d/%m/%Y}"
+                created += notify(tenant_id, "payment.installment_due",
+                                  f"Pago por vencer · {item['contract_number']} · {item['label']}",
+                                  f"Vence {when}. Pendiente: {pending}.",
+                                  link, f"installment:{item['id']}:due:{item['due_date']}", permission="contracts.update")
+    db.session.commit()
+    return created

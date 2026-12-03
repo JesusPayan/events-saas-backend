@@ -78,7 +78,8 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   verifican siempre contra la API con el token de la empresa. Bandera `payments.mercadopago_connect` **apagada**
   hasta la revisión legal (no encenderla en producción sin autorización). Ver `docs/payments/`.
 - **Calendario de pagos (PAY-02)**: `payment_schedule_service`; el estado de cada plazo se deriva de los pagos
-  confirmados (nunca se guarda); «hoy» en la zona horaria de la empresa.
+  confirmados (nunca se guarda); «hoy» en la zona horaria de la empresa. Recordatorios internos (PAY-03):
+  `flask payments reminders` (cron); nunca contactan al cliente final.
 - **Políticas decididas** (`docs/project/LAUNCH-FINDINGS-v1.4.0.md`): un reembolso o contracargo de suscripción no
   revoca el periodo pagado; solo MXN/USD, totales por moneda y sin tipo de cambio.
 
@@ -96,7 +97,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **503 passed** (con PAY-02). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **507 passed** (con PAY-03). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
