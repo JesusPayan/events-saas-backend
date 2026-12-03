@@ -64,4 +64,6 @@ LEGACY_MODULES = ("COMMERCIAL_CONTRACTS", "COMMERCIAL_PAYMENTS", "COMMERCIAL_CAT
 FEATURE_FLAGS = (
     ("modules.enforcement", True,
      "Aplica en el servidor los módulos deshabilitados y los incluidos en el plan."),
+    ("payments.mercadopago_connect", False,
+     "PAY-01: las empresas pueden conectar su Mercado Pago y cobrar contratos en línea."),
 )

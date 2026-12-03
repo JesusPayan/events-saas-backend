@@ -42,8 +42,9 @@ class BillingMPError(Exception):
     def __init__(self, code, status=400):
         self.code, self.status = code, status
 
-def signature_valid(header, request_id, resource_id):
-    secret = current_app.config.get('MP_WEBHOOK_SECRET')
+def signature_valid(header, request_id, resource_id, secret=None):
+    # PAY-01 pasa el secreto de la aplicación de cobros de empresas; por defecto, el de suscripciones.
+    secret = secret or current_app.config.get('MP_WEBHOOK_SECRET')
 
     if not secret or not header or not request_id or not resource_id:
         return False

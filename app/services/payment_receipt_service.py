@@ -101,7 +101,7 @@ def generate_receipt_pdf(contract, payment, tenant, client) -> bytes:
     story.extend([details, Spacer(1, 9 * mm), p('IMPORTE RECIBIDO', 'ReceiptFoot'),
                   Spacer(1, 3 * mm), p(amount, 'ReceiptAmount'), Spacer(1, 10 * mm)])
     methods = {'cash': 'Efectivo', 'bank_transfer': 'Transferencia bancaria',
-               'card': 'Tarjeta', 'other': 'Otro'}
+               'card': 'Tarjeta', 'other': 'Otro', 'mercadopago': 'Mercado Pago (en línea)'}
     types = {'advance': 'Anticipo', 'installment': 'Abono'}
     rows = [
         [p('Tipo de pago', 'ReceiptMuted'), p(types.get(payment.payment_type, payment.payment_type))],

@@ -101,7 +101,7 @@ class ContractPayment(db.Model):
             name="ck_contract_payments_type",
         ),
         CheckConstraint(
-            "status IN ('pending', 'confirmed', 'cancelled')",
+            "status IN ('pending', 'confirmed', 'cancelled', 'refunded')",
             name="ck_contract_payments_status",
         ),
         db.Index(
