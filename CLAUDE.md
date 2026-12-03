@@ -14,9 +14,9 @@ Repositorios (mismo dueño, `JesusPayan`):
 - **Backend** (este): `events-saas-backend` — Flask + MySQL.
 - **Frontend**: `event-saas-frontend` — Angular 20 (ver su `CLAUDE.md`).
 
-Versión actual: **v1.6.3** (S1–S4 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
+Versión actual: **v1.6.4** (S1–S4 del roadmap competitivo: WEB-01, métricas SaaS, kits, tiempos y apartados,
 listas de preparación, pipeline de ventas, rol «Finanzas», edición de cotizaciones con versiones y plantillas,
-cotización interactiva por enlace; v1.6.2 y v1.6.3 = mantenimiento); `master` = último release etiquetado.
+cotización interactiva por enlace; v1.6.2 a v1.6.4 = mantenimiento); `master` = último release etiquetado.
 La versión técnica 1.1.0 corresponde al lanzamiento comercial «EasiAcc Events 1.0».
 
 ## Stack
