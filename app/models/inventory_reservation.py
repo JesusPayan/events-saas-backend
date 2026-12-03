@@ -77,6 +77,8 @@ class InventoryReservation(db.Model):
             "quantity > 0",
             name="ck_reservation_quantity_positive"
         ),
+        # INV-ADV-02 (migración c11000000001): apartados vigentes y limpieza de vencidos.
+        db.Index("ix_reservation_status_expires", "status", "expires_at"),
         db.Index(
             "ix_reservation_tenant_item_status",
             "tenant_id",

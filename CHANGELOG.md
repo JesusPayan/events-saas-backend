@@ -4,6 +4,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Cambiado
+- `docs/PROJECT_STATUS.md` actualizado al estado de v1.6 (evidencia, funcionalidades, riesgos y bloqueadores).
+- Los modelos declaran los índices `ix_reservation_status_expires` e `ix_quote_items_tenant_bundle` que ya crean
+  las migraciones c11 y c12 (sin cambios en la base; `flask db check` deja de reportarlos).
+
 ## [1.6.0] — 2026-12-02
 
 Sprint S4 del roadmap competitivo (COMP-00). Migraciones aditivas `c14000000001` y `c15000000001`
