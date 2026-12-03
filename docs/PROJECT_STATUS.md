@@ -1,6 +1,6 @@
 # Estado del proyecto — EasiAcc Events
 
-Fecha: 2026-12-02 · Rama base: `development` · Versión publicada: **v1.6.2** (backend y frontend; tags en `master`).
+Fecha: 2026-12-02 · Rama base: `development` · Versiones publicadas: **backend v1.6.3**, **frontend v1.6.2** (tags en `master`; v1.6.3 es mantenimiento del backend).
 
 **Estado: LISTO PARA STAGING · NO LISTO PARA PRODUCCIÓN.** El código está validado; faltan infraestructura,
 configuraciones externas, CFDI y revisiones legales (ver §4).
@@ -10,7 +10,7 @@ configuraciones externas, CFDI y revisiones legales (ver §4).
 | Verificación | Resultado |
 |---|---|
 | Backend `pytest` (MySQL 8.0 + API de pruebas en :5001) | **482 pasan** |
-| Migraciones | Solo aditivas; cada una con upgrade → downgrade → upgrade; cabeza única `c15000000001` |
+| Migraciones | Solo aditivas; cada una con upgrade → downgrade → upgrade; cabeza única `c15000000001`; `flask db check` limpio (también en la CI) |
 | `pip-audit -r requirements.txt` | Sin vulnerabilidades conocidas (2026-12-02) |
 | Frontend `npm test` / build de producción | **53 pasan** / compila (única advertencia conocida, ver §5) |
 | `npm audit --omit=dev` (dependencias que se despliegan) | 0 vulnerabilidades (2026-12-02) |
@@ -82,6 +82,3 @@ Decisiones vigentes del propietario: `docs/project/LAUNCH-FINDINGS-v1.4.0.md`. G
 - Subir Angular CLI a la versión 22 para cerrar los avisos de `npm audit` de desarrollo (cambio mayor).
 - Devolución como estado propio de las órdenes logísticas.
 - Refinar el logotipo con un diseñador antes de imprimir material o registrarlo.
-- `flask db check` (diferencias cosméticas modelo ↔ base, anteriores a v1.5): nombres de restricciones únicas en
-  `memberships`, `roles` e `inventory_incident_charges` y las FK `fk_reservation_event_tenant`/`fk_reservation_item_tenant`
-  declaradas solo en migraciones. No afectan el funcionamiento; alinearlas requiere una migración de solo nombres.

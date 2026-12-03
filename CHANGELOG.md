@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [1.6.3] — 2026-12-03
+
+Mantenimiento del backend; compatible con el frontend v1.6.2. Sin cambios de API ni migraciones nuevas.
+
+### Cambiado
+- **Modelos alineados con la base** (TECH-03): las restricciones únicas de `roles`, `memberships` e
+  `inventory_incident_charges` usan los nombres que ya tienen en MySQL, y `inventory_reservations` declara sus llaves
+  foráneas por empresa (`fk_reservation_event_tenant`, `fk_reservation_item_tenant`). Sin migración ni cambios en la
+  base; `flask db check` queda limpio.
+- La CI del backend ejecuta `flask db check` después de migrar, para detectar diferencias entre modelos y migraciones.
+
 ## [1.6.2] — 2026-12-03
 
 Mantenimiento. El backend pasa de v1.6.0 a v1.6.2 para alinear la versión con el frontend (no hubo v1.6.1 del

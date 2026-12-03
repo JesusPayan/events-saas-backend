@@ -104,10 +104,11 @@ class InventoryIncidentCharge(db.Model):
             "incident_id",
             name="uq_charge_incident"
         ),
+        # Nombre real en MySQL (migración 379533853b76).
         db.UniqueConstraint(
             "tenant_id",
             "id",
-            name="uq_inventory_charge_tenant_id"
+            name="ix_incident_charges_tenant_id"
         ),
         db.CheckConstraint(
             "amount >= 0",
