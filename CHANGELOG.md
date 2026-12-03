@@ -7,6 +7,12 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Agregado
+- **Calendario de pagos por contrato** (PAY-02, S5): plazos acordados con el cliente (etiqueta, fecha límite, monto,
+  notas) en `GET|PUT /contracts/{id}/payment-schedule`. El estado de cada plazo (pagado, vencido, por vencer en 7 días,
+  próximo) se deriva de los pagos confirmados aplicados en orden de vencimiento, con «hoy» en la zona horaria de la
+  empresa; la suma no puede exceder el total y se informa lo no calendarizado. Solo contratos en borrador o activos;
+  auditado. `GET /payments/installments/upcoming?days=` lista los plazos próximos y vencidos de la empresa.
+  Migración aditiva `c17000000001` (`contract_payment_installments`).
 - **Cobro con la cuenta de Mercado Pago de cada empresa** (PAY-01, S5), **apagado por defecto** con la bandera de
   plataforma `payments.mercadopago_connect` hasta la revisión legal:
   - Conexión por OAuth (`/payments/mercadopago/connection`, `…/authorize`, `…/oauth/callback`): `state` de un solo

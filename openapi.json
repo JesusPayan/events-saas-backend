@@ -607,6 +607,93 @@
             "type": "string"
           }
         }
+      },
+      "PaymentSchedule": {
+        "type": "object",
+        "description": "Plazos con estado derivado de los pagos confirmados (aplicados en orden de vencimiento).",
+        "properties": {
+          "contract_id": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "sequence": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "due_date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "paid_amount": {
+                  "type": "string"
+                },
+                "pending_amount": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "paid",
+                    "overdue",
+                    "due_soon",
+                    "upcoming"
+                  ]
+                },
+                "days_until_due": {
+                  "type": "integer"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "contract_total": {
+                "type": "string"
+              },
+              "scheduled_total": {
+                "type": "string"
+              },
+              "unscheduled": {
+                "type": "string"
+              },
+              "paid": {
+                "type": "string"
+              },
+              "balance": {
+                "type": "string"
+              },
+              "overdue_amount": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -6943,6 +7030,193 @@
             "required": true,
             "schema": {
               "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/payment-schedule": {
+      "get": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Calendario de pagos del contrato",
+        "description": "Permiso: `contracts.read`. «Hoy» en la zona horaria de la empresa; `due_soon` = vence en 7 días o menos.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Calendario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSchedule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contrato inexistente"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Guardar calendario de pagos",
+        "description": "Reemplaza todos los plazos (lista vacía = sin calendario). Máximo 24, fechas en orden, suma ≤ total del contrato; solo contratos en borrador o activos. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Calendario guardado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSchedule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contrato inexistente"
+          },
+          "409": {
+            "description": "`contract_not_editable`, `schedule_exceeds_total`"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "installments"
+                ],
+                "properties": {
+                  "installments": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "due_date",
+                        "amount"
+                      ],
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 120,
+                          "description": "Por defecto «Pago N»"
+                        },
+                        "due_date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "example": "3000.00"
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/installments/upcoming": {
+      "get": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Plazos próximos y vencidos",
+        "description": "Plazos sin cubrir de contratos activos que vencen en los próximos `days` días (incluye vencidos). Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Lista"
+          },
+          "422": {
+            "description": "`invalid_days`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 14
             }
           }
         ]
