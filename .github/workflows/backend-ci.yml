@@ -82,6 +82,11 @@ jobs:
         run: |
           python -m flask --app "app:create_app" db upgrade
 
+      # TECH-03: los modelos y las migraciones deben describir el mismo esquema.
+      - name: Check models match migrations
+        run: |
+          python -m flask --app "app:create_app" db check
+
       - name: Start Flask test server
         run: |
           nohup python -m flask \

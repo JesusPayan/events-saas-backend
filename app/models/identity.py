@@ -19,16 +19,18 @@ class Role(db.Model):
     id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True, autoincrement=True)
     tenant_id = db.Column(db.BigInteger, db.ForeignKey('tenants.id'), nullable=False)
     name = db.Column(db.String(60), nullable=False)
+    # Nombres reales en MySQL: las migraciones originales crearon estas restricciones sin nombre
+    # y MySQL las llamó así. Se declaran igual para que `flask db check` no reporte diferencias.
     __table_args__ = (
     db.UniqueConstraint(
         'tenant_id',
         'name',
-        name='uq_roles_tenant_name'
+        name='tenant_id'
     ),
     db.UniqueConstraint(
         'tenant_id',
         'id',
-        name='uq_roles_tenant_id'
+        name='tenant_id_2'
     ),
 )
 
@@ -57,10 +59,11 @@ class Membership(db.Model):
         ['roles.tenant_id', 'roles.id'],
         name='fk_membership_role_same_tenant'
     ),
+    # Nombre real en MySQL (creada sin nombre en la migración original).
     db.UniqueConstraint(
         'tenant_id',
         'user_id',
-        name='uq_memberships_tenant_user'
+        name='tenant_id_2'
     ),
     db.ForeignKeyConstraint(
         ['tenant_id', 'provider_id'],
