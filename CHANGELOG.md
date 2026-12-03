@@ -4,7 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Sin publicar]
+## [1.6.2] — 2026-12-03
+
+Mantenimiento. El backend pasa de v1.6.0 a v1.6.2 para alinear la versión con el frontend (no hubo v1.6.1 del
+backend). Sin cambios de API ni migraciones nuevas.
 
 ### Cambiado
 - `docs/PROJECT_STATUS.md` actualizado al estado de v1.6 (evidencia, funcionalidades, riesgos y bloqueadores).
