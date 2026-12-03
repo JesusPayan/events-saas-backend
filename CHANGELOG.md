@@ -7,6 +7,10 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Agregado
+- **Recordatorios internos de pago** (PAY-03, S5): comando de cron idempotente `flask payments reminders` que avisa en
+  la campana a quien gestiona pagos (`contracts.update`) de los plazos por vencer (3 días o menos) y vencidos (al
+  vencer y cada 7 días); se vuelve a avisar si el plazo se reprograma. Nunca contacta al cliente final. Línea nueva
+  en `deploy/scripts/crontab.example` y documentación en `docs/payments/PAY-02-03-CALENDARIO-Y-RECORDATORIOS.md`.
 - **Calendario de pagos por contrato** (PAY-02, S5): plazos acordados con el cliente (etiqueta, fecha límite, monto,
   notas) en `GET|PUT /contracts/{id}/payment-schedule`. El estado de cada plazo (pagado, vencido, por vencer en 7 días,
   próximo) se deriva de los pagos confirmados aplicados en orden de vencimiento, con «hoy» en la zona horaria de la

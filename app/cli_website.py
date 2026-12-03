@@ -3,6 +3,7 @@
     flask --app app:create_app website send-notifications
     flask --app app:create_app website reminders
     flask --app app:create_app website cleanup-media
+    flask --app app:create_app payments reminders      (PAY-03)
 """
 import click
 from flask.cli import AppGroup
@@ -28,3 +29,13 @@ def register_website_cli(app):
         click.echo(f"Archivos huérfanos eliminados: {cleanup_orphan_files()}")
 
     app.cli.add_command(group)
+
+    # PAY-03: recordatorios internos de pagos de contratos (idempotente; programar cada hora).
+    payments = AppGroup("payments", help="Tareas de pagos de contratos.")
+
+    @payments.command("reminders")
+    def payment_reminders():
+        from app.services.payment_schedule_service import queue_payment_reminders
+        click.echo(f"Recordatorios de pago creados: {queue_payment_reminders()}")
+
+    app.cli.add_command(payments)

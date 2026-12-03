@@ -9,3 +9,5 @@
 */5 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website send-notifications >> /var/log/eventos-web.log 2>&1
 0 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website reminders >> /var/log/eventos-web.log 2>&1
 30 3 * * 0 root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website cleanup-media >> /var/log/eventos-web.log 2>&1
+# PAY-03: recordatorios internos de plazos de pago por vencer y vencidos (idempotente).
+10 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app payments reminders >> /var/log/eventos-payments.log 2>&1
