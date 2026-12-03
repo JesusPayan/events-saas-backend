@@ -1,7 +1,6 @@
 # Estado del proyecto — EasiAcc Events
 
-Fecha: 2026-12-02 · Rama base: `development` · Versiones publicadas: **backend v1.6.0**, **frontend v1.6.1**
-(tags en `master`; el frontend v1.6.1 es mantenimiento compatible con el backend v1.6.0).
+Fecha: 2026-12-02 · Rama base: `development` · Versión publicada: **v1.6.2** (backend y frontend; tags en `master`).
 
 **Estado: LISTO PARA STAGING · NO LISTO PARA PRODUCCIÓN.** El código está validado; faltan infraestructura,
 configuraciones externas, CFDI y revisiones legales (ver §4).
