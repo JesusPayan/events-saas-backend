@@ -77,6 +77,13 @@ class InventoryReservation(db.Model):
             "quantity > 0",
             name="ck_reservation_quantity_positive"
         ),
+        # Aislamiento por empresa (migración 73296e8ca630): la reserva, el evento y el artículo
+        # pertenecen a la misma empresa.
+        db.ForeignKeyConstraint(["tenant_id", "event_id"], ["events.tenant_id", "events.id"],
+                                name="fk_reservation_event_tenant"),
+        db.ForeignKeyConstraint(["tenant_id", "inventory_item_id"],
+                                ["inventory_items.tenant_id", "inventory_items.id"],
+                                name="fk_reservation_item_tenant"),
         # INV-ADV-02 (migración c11000000001): apartados vigentes y limpieza de vencidos.
         db.Index("ix_reservation_status_expires", "status", "expires_at"),
         db.Index(
