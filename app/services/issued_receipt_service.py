@@ -65,7 +65,7 @@ def render_pdf(contract, payment, tenant, client, settings):
     rows = [[p('Empresa emisora','ReceiptSmall35'),p('Cliente','ReceiptSmall35')],[p(name),p(client_name)],[p('Contrato','ReceiptSmall35'),p('Fecha de confirmación','ReceiptSmall35')],[p(contract.contract_number),p(local_date(payment.confirmed_at,tz)+' ('+tz+')')]]
     table = Table(rows,colWidths=[86*mm,86*mm]);table.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('BOTTOMPADDING',(0,0),(-1,-1),8)]));story.extend([table,Spacer(1,10*mm)])
     story.extend([p('IMPORTE RECIBIDO','ReceiptSmall35'),Spacer(1,2*mm),p(f'{payment.currency or contract.currency} ${Decimal(payment.amount):,.2f}','ReceiptAmount35'),Spacer(1,9*mm)])
-    methods = {'cash':'Efectivo','bank_transfer':'Transferencia bancaria','card':'Tarjeta','other':'Otro'}
+    methods = {'cash':'Efectivo','bank_transfer':'Transferencia bancaria','card':'Tarjeta','other':'Otro','mercadopago':'Mercado Pago (en línea)'}
     types = {'advance':'Anticipo','installment':'Abono'}
     details = [('Tipo de pago',types.get(payment.payment_type,payment.payment_type)),('Método de pago',methods.get(payment.payment_method,payment.payment_method)),('Referencia',payment.reference or '—'),('Pago registrado',local_date(payment.created_at,tz)+' ('+tz+')'),('Identificador del pago',f'#{payment.id}')]
     tab=Table([[p(k,'ReceiptSmall35'),p(v)] for k,v in details],colWidths=[54*mm,118*mm]);tab.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('LINEBELOW',(0,0),(-1,-1),0.35,colors.HexColor('#d9e1ef')),('TOPPADDING',(0,0),(-1,-1),8),('BOTTOMPADDING',(0,0),(-1,-1),8)]));story.extend([tab,Spacer(1,13*mm),p('Recibo comercial de pago. No es un CFDI ni sustituye una factura fiscal.','ReceiptSmall35')])

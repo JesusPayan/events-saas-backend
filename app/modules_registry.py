@@ -114,6 +114,7 @@ BLUEPRINT_MODULES = {
     "company_receipts": "COMMERCIAL_CONTRACTS",
     "contract_payments": "COMMERCIAL_PAYMENTS",
     "payment_receipts": "COMMERCIAL_PAYMENTS",
+    "online_payments": "COMMERCIAL_PAYMENTS",  # PAY-01
     "inventory": "INVENTORY",
     "inventory_capacity_alert_events": "INVENTORY",
     "inventory_charges": "INVENTORY",

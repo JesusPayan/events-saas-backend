@@ -214,6 +214,12 @@ def create_app(config_override=None):
     app.config['SESSION_MAX_AGE'] = int(os.getenv('SESSION_MAX_AGE', str(12 * 3600)))
     # Minutos tras los cuales un checkout no autorizado deja de bloquear un nuevo intento.
     app.config['MP_CHECKOUT_PENDING_TTL_MINUTES'] = int(os.getenv('MP_CHECKOUT_PENDING_TTL_MINUTES', '30'))
+    # PAY-01: aplicación de EasiAcc para que cada empresa conecte su Mercado Pago (OAuth).
+    for name in ('MP_CONNECT_CLIENT_ID', 'MP_CONNECT_CLIENT_SECRET', 'MP_CONNECT_REDIRECT_URI',
+                 'MP_CONNECT_WEBHOOK_BASE_URL', 'MP_CONNECT_WEBHOOK_SECRET', 'MP_CONNECT_AUTH_URL',
+                 'PAYMENTS_TOKEN_KEYS'):
+        app.config[name] = os.getenv(name, '')
+    app.config['MP_CONNECT_USE_PKCE'] = os.getenv('MP_CONNECT_USE_PKCE', '1').lower() in ('1', 'true', 'yes')
 
     # Operadores globales de la plataforma (IDs de usuario separados por coma).
     app.config['BILLING_OPERATOR_USER_IDS'] = _parse_id_list(
@@ -470,6 +476,7 @@ def create_app(config_override=None):
     from app.api.pick_lists import bp as pick_lists_bp  # LOG-ADV-01
     from app.api.sales_pipeline import bp as sales_pipeline_bp  # SALES-ADV-01
     from app.api.public_quotes import bp as public_quotes_bp  # CUSTOMER-PORTAL-01
+    from app.api.online_payments import bp as online_payments_bp  # PAY-01
 
     from app.api.inventory_movements import (
         bp as inventory_movements_bp
@@ -555,6 +562,7 @@ def create_app(config_override=None):
     pick_lists_bp,
     sales_pipeline_bp,
     public_quotes_bp,
+    online_payments_bp,
     inventory_movements_bp,
     logistics_bp,
     quotes_bp,

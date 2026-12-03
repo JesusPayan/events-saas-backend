@@ -4,6 +4,31 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Agregado
+- **Cobro con la cuenta de Mercado Pago de cada empresa** (PAY-01, S5), **apagado por defecto** con la bandera de
+  plataforma `payments.mercadopago_connect` hasta la revisión legal:
+  - Conexión por OAuth (`/payments/mercadopago/connection`, `…/authorize`, `…/oauth/callback`): `state` de un solo
+    uso y PKCE; tokens cifrados con Fernet (`PAYMENTS_TOKEN_KEYS`), nunca expuestos por la API; renovación
+    automática; desconexión que borra credenciales y cancela enlaces abiertos. Auditado.
+  - Enlaces de pago de contratos (`/contracts/{id}/payment-links`, cancelar y verificar): preferencia de Checkout
+    Pro con el token de la empresa, **sin comisión de EasiAcc**, sin exceder el saldo.
+  - Notificaciones (`/payments/mercadopago/webhook/{public_id}`): el pago se consulta en la API con el token de la
+    empresa y se acepta solo si coincide la referencia; un pago aprobado se registra como pago de contrato
+    confirmado (método `mercadopago`); si el monto no coincide o excede el saldo queda pendiente para revisión;
+    reembolsos y contracargos lo marcan `refunded`. Idempotente.
+- Migración aditiva `c16000000001`: tablas `tenant_payment_connections`, `payment_oauth_states`,
+  `contract_payment_links`; `contract_payments.status` admite `refunded`; bandera sembrada apagada.
+- Diseño en `docs/payments/PAY-01-MERCADOPAGO-CONNECT.md`; variables nuevas en `.env.example`.
+
+### Cambiado
+- Los recibos muestran el método «Mercado Pago (en línea)».
+- `GET /capabilities` agrega `features.online_payments` (estado de la bandera, informativo) para que la interfaz
+  muestre la opción solo cuando la plataforma la activó.
+- `tests/test_roles_catalog.py`: la ruta pública `…/oauth/callback` se agrega a la lista de rutas públicas
+  esperadas (retorno del navegador desde Mercado Pago, protegido por `state` de un solo uso).
+
 ## [1.6.4] — 2026-12-03
 
 Mantenimiento del backend; compatible con el frontend v1.6.2. Sin cambios de API ni migraciones nuevas.
