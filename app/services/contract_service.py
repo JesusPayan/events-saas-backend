@@ -74,9 +74,11 @@ def list_contracts(tenant_id, page=1, per_page=20):
     return db.paginate(stmt, page=page, per_page=per_page, error_out=False)
 
 
-def create_contract_from_quote(tenant_id, quote_id, user_id):
+def create_contract_from_quote(tenant_id, quote_id, user_id, template_id=None):
     """Crea contrato y convierte cotización de forma atómica.
 
+    CTR-01: con ``template_id`` (o una plantilla predeterminada de la empresa) los términos se toman de la plantilla
+    renderizada; sin plantillas, se copian los de la cotización como antes.
     Esta función controla commit/rollback. No realizar commit en la API.
     """
     try:
@@ -164,6 +166,14 @@ def create_contract_from_quote(tenant_id, quote_id, user_id):
                 created_at=now,
             )
         )
+
+        from app.services import contract_template_service as templates
+        try:
+            rendered = templates.terms_for_new_contract(contract, template_id)
+        except templates.TemplateError as exc:
+            raise ContractError(exc.code, "La plantilla de contrato no es válida.", exc.status) from exc
+        if rendered is not None:
+            contract.terms_conditions = rendered
 
         quote.status = "converted"
         quote.updated_at = now

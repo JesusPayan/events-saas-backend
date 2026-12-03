@@ -694,6 +694,30 @@
             }
           }
         }
+      },
+      "ContractTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Texto con variables {{grupo.campo}} de la lista que devuelve GET /contract-templates"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "parameters": {
@@ -7220,6 +7244,407 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/contract-templates": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Plantillas de contrato",
+        "description": "Activas (o todas con `include_inactive=1`) y la lista de variables disponibles. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Lista"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Crear plantilla de contrato",
+        "description": "Máximo 50 por empresa; una sola predeterminada. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`duplicate_name`, `too_many_templates`"
+          },
+          "422": {
+            "description": "Validación (`unknown_variables` incluye la lista `variables`)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "is_default": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "body"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contract-templates/{template_id}": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Plantilla de contrato",
+        "description": "Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Plantilla",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Editar plantilla de contrato",
+        "description": "Permiso: `contracts.update`. Auditado. No cambia contratos ya generados.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          },
+          "409": {
+            "description": "`duplicate_name`"
+          },
+          "422": {
+            "description": "Validación (`unknown_variables` incluye la lista `variables`)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "is_default": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Archivar plantilla de contrato",
+        "description": "Baja lógica; los contratos conservan su texto. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Archivada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contract-templates/{template_id}/preview": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Vista previa con un contrato",
+        "description": "Renderiza la plantilla con los datos del contrato sin guardar. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Texto renderizado"
+          },
+          "404": {
+            "description": "Plantilla o contrato inexistente"
+          },
+          "422": {
+            "description": "`invalid_contract_id`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "contract_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/terms": {
+      "put": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Fijar términos del contrato",
+        "description": "Desde una plantilla (`template_id`) o texto libre (`terms_conditions`). Solo contratos en borrador sin invitaciones de firma; `requires_new_document` indica que hay que generar una nueva versión del documento. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Términos guardados"
+          },
+          "404": {
+            "description": "Contrato o plantilla inexistente"
+          },
+          "409": {
+            "description": "`contract_not_editable`, `contract_has_signature_requests`, `contract_template_inactive`"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Exactamente uno de los dos campos",
+                "properties": {
+                  "template_id": {
+                    "type": "integer"
+                  },
+                  "terms_conditions": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -478,6 +478,7 @@ def create_app(config_override=None):
     from app.api.public_quotes import bp as public_quotes_bp  # CUSTOMER-PORTAL-01
     from app.api.online_payments import bp as online_payments_bp  # PAY-01
     from app.api.payment_schedules import bp as payment_schedules_bp  # PAY-02
+    from app.api.contract_templates import bp as contract_templates_bp  # CTR-01
 
     from app.api.inventory_movements import (
         bp as inventory_movements_bp
@@ -565,6 +566,7 @@ def create_app(config_override=None):
     public_quotes_bp,
     online_payments_bp,
     payment_schedules_bp,
+    contract_templates_bp,
     inventory_movements_bp,
     logistics_bp,
     quotes_bp,
