@@ -61,6 +61,8 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
 - **Planes**: `BILLING_ENFORCE_ENTITLEMENTS` activa límites; `plan_modules` vacío = sin restricción.
   El giro comercial nunca otorga acceso pagado.
 - Al agregar un endpoint en un blueprint de módulo opcional, revisa `BLUEPRINT_MODULES`/`ENDPOINT_MODULES`.
+- Todo endpoint nuevo de `/api/v1` debe documentarse en `openapi.json` (`tests/test_openapi_coverage.py`, TECH-04);
+  `tests/openapi_undocumented_baseline.txt` solo puede reducirse.
 - **Finanzas (FIN-01)**: `finance_service` deriva movimientos de su fuente (`billing_mp_payments`,
   `contract_payments` confirmados) sin copiarlos; solo los egresos manuales viven en `finance_expenses`
   (con `finance_expense_revisions`). Totales por moneda, sin conversión; «flujo neto registrado», no utilidad.
@@ -88,7 +90,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **482 passed** (con CUSTOMER-PORTAL-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **487 passed** (con TECH-04). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.

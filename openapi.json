@@ -274,7 +274,8 @@
             "oneOf": [
               {
                 "type": "number",
-                "exclusiveMinimum": 0
+                "exclusiveMinimum": true,
+                "minimum": 0
               },
               {
                 "type": "string",
@@ -3446,6 +3447,77 @@
             "description": "Conflicto o referencia inválida"
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Editar cotización",
+        "description": "Solo `draft`/`sent`; guarda antes la versión anterior. Campos: `valid_until`, `notes`, `terms_conditions`, `items`, `change_note`. Cliente y evento no cambian. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "400": {
+            "description": "Validación"
+          },
+          "404": {
+            "description": "No encontrada"
+          },
+          "409": {
+            "description": "No editable o con partidas de la red"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "valid_until": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "terms_conditions": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array"
+                  },
+                  "change_note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quoteId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website": {
@@ -3639,7 +3711,17 @@
             "description": "No encontrado"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "fmt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/media": {
@@ -3759,7 +3841,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3790,7 +3882,17 @@
             "description": "Conflicto"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/catalog": {
@@ -3904,7 +4006,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -3932,7 +4044,17 @@
             "description": "No encontrado"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/faqs": {
@@ -4040,7 +4162,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "faq_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       },
       "delete": {
         "tags": [
@@ -4068,7 +4200,17 @@
             "description": "No encontrado"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "faq_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/analytics": {
@@ -4158,7 +4300,17 @@
             "description": "No encontrado"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       },
       "patch": {
         "tags": [
@@ -4202,7 +4354,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/quote-requests/{request_id}/activities": {
@@ -4245,7 +4407,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/quote-requests/{request_id}/convert-to-client": {
@@ -4285,7 +4457,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/website/quote-requests/{request_id}/quote-draft": {
@@ -4318,7 +4500,17 @@
             "description": "Validación"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/notifications": {
@@ -4375,7 +4567,17 @@
             "description": "No encontrado"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/notifications/read-all": {
@@ -4470,7 +4672,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/platform/websites/{tenant_id}/reactivate": {
@@ -4512,7 +4724,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/platform/websites/{tenant_id}/grant": {
@@ -4554,7 +4776,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/platform/websites/{tenant_id}/revoke-grant": {
@@ -4596,7 +4828,17 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     },
     "/api/v1/public/websites/{slug}": {
@@ -4618,7 +4860,17 @@
             "description": "Demasiadas solicitudes"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/public/websites/{slug}/catalog": {
@@ -4640,7 +4892,17 @@
             "description": "Demasiadas solicitudes"
           }
         },
-        "x-documentation-status": "route-confirmed-contract-partial"
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/v1/public/websites/{slug}/quote-requests": {
@@ -4681,7 +4943,1538 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/platform/metrics": {
+      "get": {
+        "tags": [
+          "Métricas SaaS"
+        ],
+        "summary": "Métricas SaaS del mes",
+        "description": "MRR, ARR, ARPU, churn, conversión, LTV, CAC, cobrado neto, egresos y serie de 12 meses. Query `month=YYYY-MM`; sin datos suficientes el valor es null. Permiso: `platform.finance.read`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "422": {
+            "description": "Mes inválido"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/inventory/bundles": {
+      "get": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Listar kits",
+        "description": "Query `include_inactive=1`, `search`. Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "post": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Crear kit",
+        "description": "Componentes: artículo y cantidad por kit. Permiso: `inventory.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "400": {
+            "description": "Validación"
+          },
+          "404": {
+            "description": "Artículo no encontrado"
+          },
+          "409": {
+            "description": "Código duplicado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "rental_price": {
+                    "type": "string"
+                  },
+                  "is_active": {
+                    "type": "boolean"
+                  },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "inventory_item_id": {
+                          "type": "integer"
+                        },
+                        "quantity": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "components"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/inventory/bundles/{bundle_id}": {
+      "get": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Detalle de kit",
+        "description": "Incluye componentes. Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "bundle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Actualizar kit",
+        "description": "Con reservas activas no se pueden cambiar los componentes (`bundle_in_use`). Permiso: `inventory.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Código duplicado o kit en uso"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "rental_price": {
+                    "type": "string"
+                  },
+                  "is_active": {
+                    "type": "boolean"
+                  },
+                  "components": {
+                    "type": "array"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "bundle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/inventory/bundles/{bundle_id}/availability": {
+      "get": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Disponibilidad del kit",
+        "description": "Query `event_id` (total posible para ese evento) o `starts_at`/`ends_at`. Considera tiempos de preparación/limpieza y apartados vigentes. Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "400": {
+            "description": "Rango inválido"
+          },
+          "404": {
+            "description": "No encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "bundle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/bundle-reservations": {
+      "get": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Kits reservados del evento",
+        "description": " Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Reservar kits",
+        "description": "Fija la cantidad de kits del evento; reserva sus componentes en una sola transacción (todo o nada, sin sobreventa). Idempotente con `Idempotency-Key`. Permiso: `inventory.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "404": {
+            "description": "Evento o kit no encontrado"
+          },
+          "409": {
+            "description": "Inventario insuficiente, kit inactivo o componente apartado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "bundle_id": {
+                    "type": "integer"
+                  },
+                  "quantity": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "bundle_id",
+                  "quantity"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/bundle-reservations/{bundle_id}/cancel": {
+      "patch": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Liberar kits",
+        "description": "Resta solo lo que aportó el kit, sin bajar de lo entregado. Permiso: `inventory.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "409": {
+            "description": "Cantidad por debajo de lo entregado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "bundle_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/reservations/{reservation_id}/confirm": {
+      "patch": {
+        "tags": [
+          "Kits y disponibilidad"
+        ],
+        "summary": "Confirmar apartado temporal",
+        "description": "Convierte un apartado vigente (`held`) en reserva; revalida disponibilidad. El apartado se crea con `hold_minutes` en `POST /events/{event_id}/reservations`. Permiso: `inventory.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrado"
+          },
+          "409": {
+            "description": "Apartado vencido, no es apartado o inventario insuficiente"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "reservation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/pick-list": {
+      "get": {
+        "tags": [
+          "Listas de preparación"
+        ],
+        "summary": "Lista de preparación (JSON)",
+        "description": "Artículos por categoría con aporte de kits, preparado, entregado, por cargar y apartados. Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{event_id}/pick-list.pdf": {
+      "get": {
+        "tags": [
+          "Listas de preparación"
+        ],
+        "summary": "Lista de preparación o de carga (PDF)",
+        "description": "Query `kind=preparation|loading`. Permiso: `inventory.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "400": {
+            "description": "Tipo inválido"
+          },
+          "404": {
+            "description": "Evento no encontrado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/versions": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Versiones de la cotización",
+        "description": "Resumen de versiones anteriores. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/versions/{number}": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Foto de una versión",
+        "description": "Solo lectura. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/duplicate": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Duplicar cotización",
+        "description": "Borrador nuevo con las mismas partidas; cuerpo opcional `client_id`, `event_id`. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "404": {
+            "description": "No encontrada o evento de otro cliente"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "event_id": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/save-as-template": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Guardar como plantilla",
+        "description": "Sin partidas de la red. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "409": {
+            "description": "Nombre duplicado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quote-templates": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Listar plantillas",
+        "description": "Query `include_inactive=1`. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Crear plantilla",
+        "description": "Partidas en el formato de `POST /quotes`. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "400": {
+            "description": "Validación"
+          },
+          "409": {
+            "description": "Nombre duplicado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "items": {
+                    "type": "array"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "terms_conditions": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "items"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/quote-templates/{template_id}": {
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Detalle de plantilla",
+        "description": " Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Actualizar o desactivar plantilla",
+        "description": " Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          },
+          "409": {
+            "description": "Nombre duplicado"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "is_active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/share-link": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Generar enlace para el cliente",
+        "description": "Solo cotizaciones `sent`; revoca el anterior. Devuelve una sola vez `url` (`/cotizacion#token=…`). Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "404": {
+            "description": "No encontrada"
+          },
+          "409": {
+            "description": "No enviada o vencida"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Estado del enlace",
+        "description": "Vigencia, vistas y respuesta; nunca el token. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/quotes/{quote_id}/share-link/revoke": {
+      "post": {
+        "tags": [
+          "Cotizaciones"
+        ],
+        "summary": "Desactivar enlace",
+        "description": " Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "Sin enlace activo"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/quotes/view": {
+      "post": {
+        "tags": [
+          "Cotización para el cliente"
+        ],
+        "summary": "Ver cotización (cliente)",
+        "description": "Sin sesión; token en el cuerpo. Límite por IP.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "Enlace inválido"
+          },
+          "410": {
+            "description": "Enlace vencido"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/public/quotes/pdf": {
+      "post": {
+        "tags": [
+          "Cotización para el cliente"
+        ],
+        "summary": "PDF de la cotización (cliente)",
+        "description": "",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "Enlace inválido"
+          },
+          "410": {
+            "description": "Enlace vencido"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/public/quotes/accept": {
+      "post": {
+        "tags": [
+          "Cotización para el cliente"
+        ],
+        "summary": "Aceptar cotización (cliente)",
+        "description": "Usa el flujo normal de aceptación; rechaza versiones desactualizadas (`quote_changed`).",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "Enlace inválido"
+          },
+          "409": {
+            "description": "Cambió, ya aceptada, pendientes o sin inventario"
+          },
+          "410": {
+            "description": "Enlace vencido"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "full_name": {
+                    "type": "string"
+                  },
+                  "accept_terms": {
+                    "type": "boolean"
+                  },
+                  "fingerprint": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "full_name",
+                  "accept_terms",
+                  "fingerprint"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/public/quotes/request-changes": {
+      "post": {
+        "tags": [
+          "Cotización para el cliente"
+        ],
+        "summary": "Pedir cambios (cliente)",
+        "description": "",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "404": {
+            "description": "Enlace inválido"
+          },
+          "409": {
+            "description": "No disponible"
+          },
+          "410": {
+            "description": "Enlace vencido"
+          },
+          "422": {
+            "description": "Datos inválidos"
+          },
+          "429": {
+            "description": "Demasiadas solicitudes"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "full_name": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "full_name",
+                  "message"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/sales/pipeline": {
+      "get": {
+        "tags": [
+          "Pipeline de ventas"
+        ],
+        "summary": "Tablero por etapa",
+        "description": "Valor, probabilidad, ponderado, totales y tasa de cierre. Query `assigned=me|none`, `origin=web|manual`, `source`, `search`. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/sales/assignees": {
+      "get": {
+        "tags": [
+          "Pipeline de ventas"
+        ],
+        "summary": "Responsables posibles",
+        "description": "Miembros activos de la empresa. Permiso: `quotes.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/sales/opportunities": {
+      "post": {
+        "tags": [
+          "Pipeline de ventas"
+        ],
+        "summary": "Registrar oportunidad",
+        "description": "Reutiliza el prospecto por correo o teléfono. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creado"
+          },
+          "400": {
+            "description": "Cuerpo inválido"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "full_name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "event_type": {
+                    "type": "string"
+                  },
+                  "event_date": {
+                    "type": "string"
+                  },
+                  "guests": {
+                    "type": "integer"
+                  },
+                  "estimated_value": {
+                    "type": "string"
+                  },
+                  "probability": {
+                    "type": "integer"
+                  },
+                  "source": {
+                    "type": "string"
+                  },
+                  "stage": {
+                    "type": "string"
+                  },
+                  "assigned_to": {
+                    "type": "integer"
+                  },
+                  "next_contact_at": {
+                    "type": "string"
+                  },
+                  "comments": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "full_name"
+                ]
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/sales/opportunities/{request_id}": {
+      "patch": {
+        "tags": [
+          "Pipeline de ventas"
+        ],
+        "summary": "Actualizar oportunidad",
+        "description": "Etapa (`lost` exige `lost_reason`), valor, probabilidad, título, responsable y próximo contacto. Permiso: `quotes.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta exitosa"
+          },
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "404": {
+            "description": "No encontrada"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "lost_reason": {
+                    "type": "string"
+                  },
+                  "estimated_value": {
+                    "type": "string"
+                  },
+                  "probability": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "assigned_to": {
+                    "type": "integer"
+                  },
+                  "next_contact_at": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     }
   }
