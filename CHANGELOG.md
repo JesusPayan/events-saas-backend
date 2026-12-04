@@ -48,6 +48,13 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   motivo (`/{id}/cancel`), reprogramación conservando el precio (`/{id}/reschedule`), lista y detalle de citas y
   búsqueda de clientes (`GET /agenda/clients`). Prueba de concurrencia contra MySQL sin doble reserva.
   Ver `docs/agenda/AGENDA-BOOKING-02.md`.
+- **Calendario de Agenda** (AGENDA-CALENDAR-01, Sprint 6): `GET /agenda/calendar` (citas, bloqueos, profesionales,
+  recursos y horario efectivo de la sucursal por rango, hasta 42 días), bloqueos de horario por profesional o recurso
+  (`GET|POST /agenda/blocks`, `DELETE /agenda/blocks/{id}`; baja lógica, auditados, sin pisar citas y con el mismo
+  candado `FOR UPDATE` que una reserva) que el motor de disponibilidad respeta, y walk-ins
+  (`POST /agenda/appointments/walk-in`: cliente opcional, empieza ahora, `Idempotency-Key`). Mover citas desde el
+  calendario usa la reprogramación existente. Ver `docs/agenda/AGENDA-CALENDAR-01.md`.
+- Migración aditiva `c24000000001`: tabla `agenda_calendar_blocks`.
 - Migración aditiva `c23000000001`: columnas `notes` y `cancel_reason` en `agenda_appointments`, tablas
   `agenda_appointment_items` y `agenda_appointment_history`.
 - Migración aditiva `c22000000001`: tablas `agenda_booking_settings`, `agenda_appointments` y

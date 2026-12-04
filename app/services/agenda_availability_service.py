@@ -27,7 +27,7 @@ from sqlalchemy import and_, or_, select
 
 from app.extensions import db
 from app.models.agenda_booking import (
-    BLOCKING_STATUSES, AgendaAppointment, AgendaAppointmentResource, AgendaBookingSettings,
+    BLOCKING_STATUSES, AgendaAppointment, AgendaAppointmentResource, AgendaBookingSettings, AgendaCalendarBlock,
 )
 from app.models.agenda_catalog import (
     AgendaProfessional, AgendaProfessionalBranch, AgendaProfessionalService, AgendaService, AgendaServiceBranch,
@@ -201,11 +201,14 @@ def _int_param(value, field, *, required=False):
 
 def availability(tenant_id, *, branch_id, service_id, variant_id=None, professional_id=None, date_from=None,
                  days=1, apply_policy=True, online_only=False, now=None, exclude_appointment_id=None,
-                 _context=None):
+                 _context=None, _exact_start=None):
     """Espacios libres por día. ``now`` (UTC) solo se inyecta en pruebas.
 
     ``exclude_appointment_id`` ignora la ocupación de una cita (reprogramación). ``_context`` (dict) recibe los datos
     internos que necesita la reserva (servicio, variante, recursos) para no volver a consultarlos.
+    ``_exact_start`` (UTC, AGENDA-CALENDAR-01, walk-in) evalúa solo ese inicio aunque no esté alineado al intervalo
+    ni respete la anticipación mínima; las demás reglas (horario, citas, bloqueos, recursos) son las mismas.
+    Los bloqueos de agenda (``agenda_calendar_blocks``) ocupan al profesional o al recurso como una cita.
     """
     branch_id = _int_param(branch_id, "branch_id", required=True)
     service_id = _int_param(service_id, "service_id", required=True)
@@ -225,7 +228,9 @@ def availability(tenant_id, *, branch_id, service_id, variant_id=None, professio
     after = timedelta(minutes=service.buffer_after_minutes)
 
     earliest, latest = now, None
-    if apply_policy:
+    if _exact_start is not None:
+        earliest, apply_policy = None, False
+    elif apply_policy:
         earliest = now + timedelta(minutes=settings["min_advance_minutes"])
         today_local = now.replace(tzinfo=UTC).astimezone(tz).date()
         latest = day_start_utc(today_local + timedelta(days=settings["max_advance_days"] + 1), tz)
@@ -258,6 +263,13 @@ def availability(tenant_id, *, branch_id, service_id, variant_id=None, professio
         by_pro = {o.professional.id: o for o in offers}
         for pro_id, occ_from, occ_until, svc_id, start_at, end_at in rows:
             by_pro[pro_id].busy.append((occ_from, occ_until, svc_id, start_at, end_at))
+        for pro_id, b_from, b_until in db.session.execute(select(
+                AgendaCalendarBlock.professional_id, AgendaCalendarBlock.starts_at, AgendaCalendarBlock.ends_at).where(
+                AgendaCalendarBlock.tenant_id == tenant_id, AgendaCalendarBlock.deleted_at.is_(None),
+                AgendaCalendarBlock.professional_id.in_(list(by_pro)),
+                AgendaCalendarBlock.starts_at < range_end + margin,
+                AgendaCalendarBlock.ends_at > range_start - margin)).all():
+            by_pro[pro_id].busy.append((b_from, b_until, None, None, None))  # bloqueo: siempre conflicto
 
     units, resource_busy = _resources(tenant_id, branch.id, service, range_start - margin, range_end + margin, now,
                                       exclude_appointment_id)
@@ -275,8 +287,13 @@ def availability(tenant_id, *, branch_id, service_id, variant_id=None, professio
             if working:
                 stats["working"] = True
             duration = timedelta(minutes=offer.duration)
-            for s in generate_starts(working=working, duration=duration, before=before, step=step, origin=origin,
-                                     earliest=earliest, latest=latest):
+            if _exact_start is not None:
+                starts = [_exact_start] if any(w_start <= _exact_start - before and _exact_start + duration <= w_end
+                                               for w_start, w_end in working) else []
+            else:
+                starts = generate_starts(working=working, duration=duration, before=before, step=step,
+                                         origin=origin, earliest=earliest, latest=latest)
+            for s in starts:
                 stats["in_window"] = True
                 occ_from, occ_until = s - before, s + duration + after
                 session, conflict = _session(offer, service, s, s + duration, occ_from, occ_until)
@@ -356,9 +373,17 @@ def _resources(tenant_id, branch_id, service, frm, to, now, exclude_appointment_
             AgendaAppointmentResource.tenant_id == tenant_id,
             AgendaAppointmentResource.resource_id.in_([r.id for r in rows]),
             AgendaAppointmentResource.occupied_from < to, AgendaAppointmentResource.occupied_until > frm)
+        capacity = {r.id: r.capacity for r in rows}
         rows = db.session.execute(_active_appointments(query, now, exclude_appointment_id)).all()
         for resource_id, b_from, b_until in rows:
             busy.setdefault(resource_id, []).append((b_from, b_until))
+        # Un recurso bloqueado no tiene ningún lugar libre: se ocupa toda su capacidad.
+        for resource_id, b_from, b_until in db.session.execute(select(
+                AgendaCalendarBlock.resource_id, AgendaCalendarBlock.starts_at, AgendaCalendarBlock.ends_at).where(
+                AgendaCalendarBlock.tenant_id == tenant_id, AgendaCalendarBlock.deleted_at.is_(None),
+                AgendaCalendarBlock.resource_id.in_(list(capacity)),
+                AgendaCalendarBlock.starts_at < to, AgendaCalendarBlock.ends_at > frm)).all():
+            busy.setdefault(resource_id, []).extend([(b_from, b_until)] * capacity[resource_id])
     return units, busy
 
 

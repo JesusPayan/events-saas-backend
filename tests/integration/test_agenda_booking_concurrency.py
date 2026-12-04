@@ -21,7 +21,7 @@ from app.models.billing import BillingPlan, BillingPlanEntitlement, BillingPlanP
 from app.models.identity import Membership, Permission, RolePermission
 from app.models.modules import FeatureFlag
 
-PERMISSIONS = ("agenda.read", "agenda.create", "agenda.branches.manage", "agenda.resources.manage",
+PERMISSIONS = ("agenda.read", "agenda.create", "agenda.update", "agenda.branches.manage", "agenda.resources.manage",
                "agenda.services.manage", "agenda.professionals.manage")
 PLAN_CODE = "agenda-ci-concurrency"
 DAY = "2031-03-03"
@@ -183,3 +183,79 @@ def test_same_idempotency_key_creates_one_appointment(agenda_world, flask_app):
     assert all(b["error"] in ("idempotency_retry_required", "slot_unavailable") for code, b in results
                if code != 201), results
     assert _count(flask_app, w) == 1
+
+
+def test_block_and_booking_race_never_both_win(agenda_world, flask_app):
+    """AGENDA-CALENDAR-01: bloqueos y reservas simultáneas del mismo profesional y horario (varias rondas)."""
+    w = agenda_world
+    rounds = ["16:00", "16:30", "22:00", "22:30", "23:00"]  # 09:00–16:00 en Mazatlán
+
+    def post(item):
+        kind, body, barrier = item
+        barrier.wait(timeout=10)
+        path = "/agenda/appointments" if kind == "book" else "/agenda/blocks"
+        r = requests.post(f"{w['base_url']}{path}", json=body, headers=w["headers"], timeout=60)
+        return kind, r.status_code, r.json()
+
+    for n, hhmm in enumerate(rounds):
+        h, m = map(int, hhmm.split(":"))
+        end = f"{h + (m + 30) // 60:02d}:{(m + 30) % 60:02d}"
+        barrier = Barrier(8)
+        items = [("book", _payload(w, hhmm, w["pros"][0], n * 10 + i), barrier) for i in range(4)]
+        items += [("block", {"branch_id": w["branch"], "professional_id": w["pros"][0],
+                             "starts_at": f"{DAY}T{hhmm}:00Z", "ends_at": f"{DAY}T{end}:00Z",
+                             "reason": f"Carrera {n}-{i}"}, barrier) for i in range(4)]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(post, items))
+        booked = [r for r in results if r[0] == "book" and r[1] == 201]
+        blocked = [r for r in results if r[0] == "block" and r[1] == 201]
+        assert len(booked) <= 1, (hhmm, results)
+        assert not (booked and blocked), (hhmm, results)  # o gana una cita o ganan los bloqueos, nunca ambos
+        assert booked or blocked, (hhmm, results)
+        for kind, code, body in results:
+            if code != 201:
+                assert body["error"] in ("slot_unavailable", "block_overlaps_appointments", "booking_busy_retry"), \
+                    (hhmm, results)
+
+
+def test_block_waits_for_a_booking_in_progress_and_sees_it(agenda_world, flask_app):
+    """AGENDA-CALENDAR-01 (determinista): con la fila del profesional bloqueada por una reserva en curso, crear un
+    bloqueo **espera**; cuando la reserva confirma, el bloqueo ve la cita y responde 409. Sin ``FOR UPDATE`` en
+    ``create_block`` el bloqueo revisa las citas antes de esperar y se guarda encima de la cita (201; comprobado)."""
+    import threading
+    import time
+    from sqlalchemy import text
+
+    w = agenda_world
+    pro_id = w["pros"][0]
+    start = datetime(2031, 3, 3, 18, 30)
+    with flask_app.app_context():
+        try:
+            conn = db.engine.connect()
+            tx = conn.begin()
+            conn.execute(text("SELECT id FROM agenda_professionals WHERE id = :id FOR UPDATE"), {"id": pro_id})
+            outcome = {}
+
+            def create_block():
+                r = requests.post(f"{w['base_url']}/agenda/blocks", headers=w["headers"], timeout=60, json={
+                    "branch_id": w["branch"], "professional_id": pro_id, "starts_at": f"{DAY}T18:30:00Z",
+                    "ends_at": f"{DAY}T19:00:00Z", "reason": "Prueba de espera"})
+                outcome["status"], outcome["body"] = r.status_code, r.json()
+
+            worker = threading.Thread(target=create_block)
+            worker.start()
+            time.sleep(1.5)
+            assert worker.is_alive(), f"el bloqueo no esperó al profesional bloqueado: {outcome}"
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            conn.execute(text(
+                "INSERT INTO agenda_appointments (tenant_id, branch_id, professional_id, service_id, status, start_at,"
+                " end_at, occupied_from, occupied_until, source, created_at, updated_at) VALUES (:t, :b, :p, :s,"
+                " 'confirmed', :st, :en, :st, :en, 'panel', :now, :now)"),
+                {"t": w["tenant_id"], "b": w["branch"], "p": pro_id, "s": w["service"], "st": start,
+                 "en": start + timedelta(minutes=30), "now": now})
+            tx.commit()
+            worker.join(timeout=30)
+            assert outcome["status"] == 409 and outcome["body"]["error"] == "block_overlaps_appointments", outcome
+        finally:
+            conn.close()
+            db.session.remove()

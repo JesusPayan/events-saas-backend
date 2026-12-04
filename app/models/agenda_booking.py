@@ -139,3 +139,30 @@ class AgendaAppointmentHistory(db.Model):
         CheckConstraint("event IN ('created','status_changed','rescheduled')", name="ck_agenda_history_event"),
         Index("ix_agenda_appointment_history_appt", "appointment_id", "created_at"),
     )
+
+
+class AgendaCalendarBlock(db.Model):
+    """AGENDA-CALENDAR-01: bloqueo puntual de la agenda de un profesional **o** de un recurso (comida, junta,
+    mantenimiento…). Ocupa como una cita para el motor de disponibilidad. Se retira con ``deleted_at`` (no se borra)."""
+    __tablename__ = "agenda_calendar_blocks"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    branch_id = db.Column(db.BigInteger, db.ForeignKey("branches.id"), nullable=False)
+    professional_id = db.Column(db.BigInteger, db.ForeignKey("agenda_professionals.id"), nullable=True)
+    resource_id = db.Column(db.BigInteger, db.ForeignKey("agenda_resources.id"), nullable=True)
+    starts_at = db.Column(db.DateTime, nullable=False)
+    ends_at = db.Column(db.DateTime, nullable=False)
+    reason = db.Column(db.String(200), nullable=True)
+    created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    deleted_at = db.Column(db.DateTime, nullable=True)
+    deleted_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("ends_at > starts_at", name="ck_agenda_calendar_blocks_range"),
+        CheckConstraint("(professional_id IS NULL) <> (resource_id IS NULL)", name="ck_agenda_calendar_blocks_target"),
+        Index("ix_agenda_calendar_blocks_pro", "professional_id", "starts_at", "ends_at"),
+        Index("ix_agenda_calendar_blocks_resource", "resource_id", "starts_at", "ends_at"),
+        Index("ix_agenda_calendar_blocks_branch", "tenant_id", "branch_id", "starts_at"),
+    )

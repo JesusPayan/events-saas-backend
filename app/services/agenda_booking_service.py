@@ -82,8 +82,10 @@ def _bool(value, field, default):
     return value
 
 
-def _client(tenant_id, payload):
+def _client(tenant_id, payload, *, optional=False):
     client_id, data = payload.get("client_id"), payload.get("client")
+    if optional and client_id is None and data is None:
+        return None
     if (client_id is None) == (data is None):
         raise CatalogError("client_required", field="client_id")
     if client_id is not None:
@@ -135,7 +137,7 @@ def _find_slot(result, start):
 
 
 def _reserve(tenant_id, *, branch_id, service_id, variant_id, professional_id, start, apply_policy, now,
-             exclude=None, keep_professional=None):
+             exclude=None, keep_professional=None, exact=False):
     """Bloquea, recalcula y devuelve (oferta, recursos) para ``start``. Lanza ``slot_unavailable`` si ya no cabe."""
     branch_id = engine._int_param(branch_id, "branch_id", required=True)
     branch = db.session.scalar(select(Branch).where(Branch.tenant_id == tenant_id, Branch.id == branch_id))
@@ -144,7 +146,7 @@ def _reserve(tenant_id, *, branch_id, service_id, variant_id, professional_id, s
     day = start.replace(tzinfo=UTC).astimezone(zone(branch.timezone)).date().isoformat()
     query = dict(branch_id=branch_id, service_id=service_id, variant_id=variant_id, professional_id=professional_id,
                  date_from=day, days=1, apply_policy=apply_policy, now=now.replace(tzinfo=UTC),
-                 exclude_appointment_id=exclude)
+                 exclude_appointment_id=exclude, _exact_start=start if exact else None)
     first = {}
     slot = _find_slot(engine.availability(tenant_id, _context=first, **query), start)
     if slot is None:
@@ -244,6 +246,49 @@ def create_appointment(tenant_id, actor_id, payload, *, now=None):
     _set_resources(appointment, resources)
     _history(appointment, "created", status, actor_id,
              details={"start_at": engine._iso(start), "professional_id": offer.professional.id})
+    db.session.flush()
+    return appointment
+
+
+WALK_IN_FIELDS = {"branch_id", "service_id", "variant_id", "professional_id", "client_id", "client", "notes", "status"}
+WALK_IN_STATUSES = ("checked_in", "in_progress")
+
+
+def create_walk_in(tenant_id, actor_id, payload, *, now=None):
+    """AGENDA-CALENDAR-01: cliente que llega sin cita. Empieza **ahora** (al minuto), sin alinearse al intervalo, con
+    las mismas reglas de ocupación y el mismo bloqueo que una reserva. El cliente es opcional."""
+    if not isinstance(payload, dict) or set(payload) - WALK_IN_FIELDS:
+        raise CatalogError("invalid_fields")
+    now = _now(now)
+    status = payload.get("status", "checked_in")
+    if status not in WALK_IN_STATUSES:
+        raise CatalogError("invalid_status", field="status")
+    notes = _text(payload.get("notes"), "notes", 1000)
+    client = _client(tenant_id, payload, optional=True)
+    start = now.replace(second=0, microsecond=0)
+    ctx, offer, (start, end, occ_from, occ_until), resources = _reserve(
+        tenant_id, branch_id=payload.get("branch_id"), service_id=payload.get("service_id"),
+        variant_id=payload.get("variant_id"), professional_id=payload.get("professional_id"), start=start,
+        apply_policy=False, now=now, exact=True)
+    service, variant = ctx["service"], ctx["variant"]
+    if client is not None and client.id is None:
+        db.session.add(client)
+        db.session.flush()
+    appointment = AgendaAppointment(
+        tenant_id=tenant_id, branch_id=ctx["branch"].id, professional_id=offer.professional.id, service_id=service.id,
+        variant_id=variant.id if variant else None, client_id=client.id if client else None, status=status,
+        start_at=start, end_at=end, occupied_from=occ_from, occupied_until=occ_until, source="walk_in", notes=notes,
+        created_by=actor_id)
+    db.session.add(appointment)
+    db.session.flush()
+    db.session.add(AgendaAppointmentItem(
+        tenant_id=tenant_id, appointment_id=appointment.id, service_id=service.id,
+        variant_id=variant.id if variant else None, service_name=service.name,
+        variant_name=variant.name if variant else None, duration_minutes=offer.duration, price=offer.price,
+        deposit_amount=offer.deposit, currency=service.currency))
+    _set_resources(appointment, resources)
+    _history(appointment, "created", status, actor_id,
+             details={"start_at": engine._iso(start), "professional_id": offer.professional.id, "walk_in": True})
     db.session.flush()
     return appointment
 
