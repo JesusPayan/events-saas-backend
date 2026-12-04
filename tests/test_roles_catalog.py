@@ -213,6 +213,7 @@ def test_unauthenticated_calls_are_rejected():
                       "SECRET_KEY": "k", "JWT_SECRET_KEY": "j", "CHECK_DB_ON_STARTUP": False})
     public = ("/public/", "/health", "/ready", "/auth/login", "/auth/register", "/auth/refresh",
               "/auth/password/", "/invitations/lookup", "/invitations/accept", "/mercadopago/webhook", "/e2e/",
+              "/mercadopago/oauth/callback",  # PAY-01: retorno del navegador, protegido por state de un solo uso
               "/contract-signing", "/sign", "/docs", "/swagger", "/openapi", "/signature")
     with app.test_client() as c:
         checked = 0

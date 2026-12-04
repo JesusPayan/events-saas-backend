@@ -13,7 +13,7 @@ class ContractStatusHistory(db.Model):
     __tablename__ = "contract_status_history"
 
     id = db.Column(
-        db.BigInteger,
+        db.BigInteger().with_variant(db.Integer, "sqlite"),
         primary_key=True,
         autoincrement=True,
     )

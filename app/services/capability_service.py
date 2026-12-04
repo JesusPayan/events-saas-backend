@@ -691,6 +691,8 @@ def capabilities_payload(tenant_id):
         "capabilities": get_effective_capabilities(tenant_id),
         "plan_restricted": snap["plan_allowed"] is not None,
         "enforcement": flag_enabled("modules.enforcement"),
+        # PAY-01: funciones activadas por bandera de plataforma (solo informativo; el servidor valida).
+        "features": {"online_payments": flag_enabled("payments.mercadopago_connect")},
         "onboarding": snap["onboarding"],
         "business_types": tenant_business_types(tenant_id),
     }

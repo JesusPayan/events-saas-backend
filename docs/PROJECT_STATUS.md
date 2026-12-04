@@ -1,6 +1,6 @@
 # Estado del proyecto — EasiAcc Events
 
-Fecha: 2026-12-03 · Rama base: `development` · Versiones publicadas: **backend v1.6.4**, **frontend v1.6.2** (tags en `master`; v1.6.3 y v1.6.4 son mantenimiento del backend).
+Fecha: 2026-12-03 · Rama base: `development` · Versiones publicadas: **backend v1.7.0**, **frontend v1.7.0** (tags en `master`; S5 del roadmap).
 
 **Estado: LISTO PARA STAGING · NO LISTO PARA PRODUCCIÓN.** El código está validado; faltan infraestructura,
 configuraciones externas, CFDI y revisiones legales (ver §4).
@@ -75,8 +75,11 @@ Decisiones vigentes del propietario: `docs/project/LAUNCH-FINDINGS-v1.4.0.md`. G
 
 ## 5. Pendientes no bloqueantes
 
-- **S5** (cobros a clientes finales con la cuenta de Mercado Pago de cada empresa): espera decisiones de conexión
-  (OAuth o token cifrado), comisión y revisión legal.
+- **S5 entregado en v1.7.0**: cobros con el Mercado Pago de cada empresa (PAY-01, OAuth, comisión 0 %; **apagado**
+  con `payments.mercadopago_connect` hasta la revisión legal de `PAY-01_CLAUSULAS_BORRADOR.md` y la prueba en el
+  sandbox de Mercado Pago, que requiere la aplicación de EasiAcc y sus credenciales), calendario de pagos (PAY-02),
+  recordatorios internos (PAY-03) y plantillas de contrato (CTR-01). Recordatorios por correo al cliente final:
+  pendientes de decisión del dueño.
 - Advertencia del build del frontend («2 rules skipped»): proviene del plugin de Flowbite 4.0.2 (`:hover` anidado en
   `::file-selector-button`); la regla descartada no cambia el aspecto. Sin versión corregida publicada al 2026-12-02.
 - Subir Angular CLI a la versión 22 para cerrar los avisos de `npm audit` de desarrollo (cambio mayor).

@@ -54,11 +54,20 @@ class MPError(Exception):
 
 
 def api(method, path, payload=None, *, idempotency_key=None):
+    """Llamada con el token de EasiAcc (suscripciones)."""
     token = current_app.config.get("MP_ACCESS_TOKEN")
 
     if not token:
         raise MPError("mercadopago_not_configured")
 
+    return call(method, path, payload, token=token, idempotency_key=idempotency_key)
+
+
+def call(method, path, payload=None, *, token=None, idempotency_key=None):
+    """Llamada a la API de Mercado Pago con el token indicado (PAY-01: token de la empresa).
+
+    ``token=None`` solo se usa para el intercambio OAuth, que se autentica con el secreto de la aplicación.
+    """
     if not path.startswith("/") or "://" in path:
         raise MPError("invalid_api_path")
 
@@ -68,10 +77,9 @@ def api(method, path, payload=None, *, idempotency_key=None):
         else None
     )
 
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/json",
-    }
+    headers = {"Accept": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
 
     if data is not None:
         headers["Content-Type"] = "application/json"

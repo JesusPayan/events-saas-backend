@@ -551,6 +551,173 @@
             "additionalProperties": true
           }
         }
+      },
+      "ContractPaymentLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "contract_id": {
+            "type": "integer"
+          },
+          "payment_type": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "live_mode": {
+            "type": "boolean"
+          },
+          "provider_payment_id": {
+            "type": "string"
+          },
+          "provider_status": {
+            "type": "string"
+          },
+          "contract_payment_id": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "paid_at": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymentSchedule": {
+        "type": "object",
+        "description": "Plazos con estado derivado de los pagos confirmados (aplicados en orden de vencimiento).",
+        "properties": {
+          "contract_id": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "sequence": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "due_date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "paid_amount": {
+                  "type": "string"
+                },
+                "pending_amount": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "paid",
+                    "overdue",
+                    "due_soon",
+                    "upcoming"
+                  ]
+                },
+                "days_until_due": {
+                  "type": "integer"
+                },
+                "notes": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "contract_total": {
+                "type": "string"
+              },
+              "scheduled_total": {
+                "type": "string"
+              },
+              "unscheduled": {
+                "type": "string"
+              },
+              "paid": {
+                "type": "string"
+              },
+              "balance": {
+                "type": "string"
+              },
+              "overdue_amount": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ContractTemplate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "description": "Texto con variables {{grupo.campo}} de la lista que devuelve GET /contract-templates"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
       }
     },
     "parameters": {
@@ -6475,6 +6642,1009 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/payments/mercadopago/connection": {
+      "get": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Estado de la conexión de Mercado Pago",
+        "description": "Bandera, configuración, comisión de EasiAcc (siempre `0`) y conexión de la empresa. Nunca devuelve tokens. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "200": {
+            "description": "Estado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      },
+      "delete": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Desconectar Mercado Pago",
+        "description": "Borra las credenciales cifradas y cancela los enlaces abiertos. Permiso: `billing.manage`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "200": {
+            "description": "Desconectado"
+          },
+          "404": {
+            "description": "`not_connected`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/payments/mercadopago/connection/authorize": {
+      "post": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Iniciar conexión OAuth",
+        "description": "Devuelve `authorization_url` de Mercado Pago (state de un solo uso, 10 min, PKCE S256). Permiso: `billing.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "201": {
+            "description": "URL de autorización"
+          },
+          "503": {
+            "description": "`payments_not_configured`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial"
+      }
+    },
+    "/api/v1/payments/mercadopago/oauth/callback": {
+      "get": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Retorno OAuth de Mercado Pago",
+        "description": "Público (lo invoca el navegador). Intercambia el código y redirige a `/settings/payments?mp=connected` o `?mp=error&reason=…`.",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "Redirección al frontend"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/mercadopago/webhook/{public_id}": {
+      "post": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Notificación de pago de Mercado Pago",
+        "description": "Público. Solo procesa `type=payment`; consulta el pago en la API con el token de la empresa y lo acepta solo si su `external_reference` coincide con el enlace. Valida `x-signature` si `MP_CONNECT_WEBHOOK_SECRET` está configurado.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Procesada o ignorada"
+          },
+          "400": {
+            "description": "`invalid_resource_id`"
+          },
+          "401": {
+            "description": "`invalid_signature`"
+          },
+          "404": {
+            "description": "Enlace inexistente"
+          },
+          "503": {
+            "description": "Proveedor no disponible (Mercado Pago reintenta)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "public_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "data.id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/payment-links": {
+      "get": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Enlaces de pago del contrato",
+        "description": "Incluye `summary` (total, pagado, saldo, enlaces abiertos) y `online_payments`. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "200": {
+            "description": "Lista"
+          },
+          "404": {
+            "description": "Contrato inexistente"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Crear enlace de pago",
+        "description": "Crea una preferencia de Checkout Pro con el token de la empresa; sin comisión de EasiAcc. El monto no puede exceder el saldo. Permiso: `contracts.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "201": {
+            "description": "Enlace creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPaymentLink"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`not_connected`, `contract_not_active`, `payment_exceeds_balance`"
+          },
+          "422": {
+            "description": "Validación"
+          },
+          "502": {
+            "description": "Mercado Pago rechazó la solicitud"
+          },
+          "503": {
+            "description": "No configurado o proveedor no disponible"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "example": "3000.00"
+                  },
+                  "payment_type": {
+                    "type": "string",
+                    "enum": [
+                      "advance",
+                      "installment"
+                    ],
+                    "default": "installment"
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "expires_in_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "default": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contracts/{contract_id}/payment-links/{link_id}/cancel": {
+      "post": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Cancelar enlace de pago",
+        "description": "Solo enlaces abiertos; expira la preferencia en Mercado Pago. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "200": {
+            "description": "Cancelado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPaymentLink"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`payment_link_not_open`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/payment-links/{link_id}/sync": {
+      "post": {
+        "tags": [
+          "Cobros en línea (Mercado Pago)"
+        ],
+        "summary": "Verificar pago del enlace",
+        "description": "Busca en Mercado Pago los pagos del enlace por si una notificación no llegó. Permiso: `contracts.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente, módulo inactivo o `feature_disabled` (bandera `payments.mercadopago_connect` apagada)"
+          },
+          "200": {
+            "description": "Enlace actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractPaymentLink"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/payment-schedule": {
+      "get": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Calendario de pagos del contrato",
+        "description": "Permiso: `contracts.read`. «Hoy» en la zona horaria de la empresa; `due_soon` = vence en 7 días o menos.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Calendario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSchedule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contrato inexistente"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Guardar calendario de pagos",
+        "description": "Reemplaza todos los plazos (lista vacía = sin calendario). Máximo 24, fechas en orden, suma ≤ total del contrato; solo contratos en borrador o activos. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Calendario guardado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentSchedule"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Contrato inexistente"
+          },
+          "409": {
+            "description": "`contract_not_editable`, `schedule_exceeds_total`"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "installments"
+                ],
+                "properties": {
+                  "installments": {
+                    "type": "array",
+                    "maxItems": 24,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "due_date",
+                        "amount"
+                      ],
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "maxLength": 120,
+                          "description": "Por defecto «Pago N»"
+                        },
+                        "due_date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "amount": {
+                          "type": "string",
+                          "example": "3000.00"
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/payments/installments/upcoming": {
+      "get": {
+        "tags": [
+          "Calendario de pagos"
+        ],
+        "summary": "Plazos próximos y vencidos",
+        "description": "Plazos sin cubrir de contratos activos que vencen en los próximos `days` días (incluye vencidos). Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Lista"
+          },
+          "422": {
+            "description": "`invalid_days`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90,
+              "default": 14
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contract-templates": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Plantillas de contrato",
+        "description": "Activas (o todas con `include_inactive=1`) y la lista de variables disponibles. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Lista"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "include_inactive",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Crear plantilla de contrato",
+        "description": "Máximo 50 por empresa; una sola predeterminada. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "201": {
+            "description": "Creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`duplicate_name`, `too_many_templates`"
+          },
+          "422": {
+            "description": "Validación (`unknown_variables` incluye la lista `variables`)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "is_default": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "body"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contract-templates/{template_id}": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Plantilla de contrato",
+        "description": "Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Plantilla",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Editar plantilla de contrato",
+        "description": "Permiso: `contracts.update`. Auditado. No cambia contratos ya generados.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          },
+          "409": {
+            "description": "`duplicate_name`"
+          },
+          "422": {
+            "description": "Validación (`unknown_variables` incluye la lista `variables`)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 20000
+                  },
+                  "is_default": {
+                    "type": "boolean"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Archivar plantilla de contrato",
+        "description": "Baja lógica; los contratos conservan su texto. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Archivada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractTemplate"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contract-templates/{template_id}/preview": {
+      "get": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Vista previa con un contrato",
+        "description": "Renderiza la plantilla con los datos del contrato sin guardar. Permiso: `contracts.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Texto renderizado"
+          },
+          "404": {
+            "description": "Plantilla o contrato inexistente"
+          },
+          "422": {
+            "description": "`invalid_contract_id`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "template_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "contract_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/contracts/{contract_id}/terms": {
+      "put": {
+        "tags": [
+          "Plantillas de contrato"
+        ],
+        "summary": "Fijar términos del contrato",
+        "description": "Desde una plantilla (`template_id`) o texto libre (`terms_conditions`). Solo contratos en borrador sin invitaciones de firma; `requires_new_document` indica que hay que generar una nueva versión del documento. Permiso: `contracts.update`. Auditado.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o módulo inactivo"
+          },
+          "200": {
+            "description": "Términos guardados"
+          },
+          "404": {
+            "description": "Contrato o plantilla inexistente"
+          },
+          "409": {
+            "description": "`contract_not_editable`, `contract_has_signature_requests`, `contract_template_inactive`"
+          },
+          "422": {
+            "description": "Validación"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-partial",
+        "parameters": [
+          {
+            "name": "contract_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "description": "Exactamente uno de los dos campos",
+                "properties": {
+                  "template_id": {
+                    "type": "integer"
+                  },
+                  "terms_conditions": {
+                    "type": "string",
+                    "maxLength": 20000
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
