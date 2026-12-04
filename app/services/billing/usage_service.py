@@ -4,6 +4,7 @@ from app.models.billing import BillingPlanPrice, BillingPlanEntitlement
 from app.models.identity import Membership
 from app.models.crm import Client
 from app.models.event import Event
+from app.models.branches import Branch
 from app.services.billing.subscription_service import get_tenant_subscription
 
 # Only mapped, audited counters are exposed. New feature codes require explicit mapping.
@@ -11,6 +12,8 @@ COUNTERS = {
     'members': lambda tenant_id: db.session.scalar(select(func.count()).select_from(Membership).where(Membership.tenant_id == tenant_id, Membership.status == 'active')),
     'clients': lambda tenant_id: db.session.scalar(select(func.count()).select_from(Client).where(Client.tenant_id == tenant_id, Client.status == 'active')),
     'events': lambda tenant_id: db.session.scalar(select(func.count()).select_from(Event).where(Event.tenant_id == tenant_id)),
+    # AGENDA-CORE-02: sucursales activas (límite del plan de Agenda).
+    'agenda.branches': lambda tenant_id: db.session.scalar(select(func.count()).select_from(Branch).where(Branch.tenant_id == tenant_id, Branch.status == 'active')),
 }
 
 

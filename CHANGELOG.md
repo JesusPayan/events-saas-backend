@@ -13,6 +13,16 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   terminología configurable de Agenda por empresa (`GET|PUT /suite/terminology/agenda`, lista cerrada, presets por
   giro, auditado), permisos `agenda.*` en las plantillas de rol y comando `flask suite sync-roles`.
   Bandera `suite.agenda` **apagada**. Documentación en `docs/agenda/` y `docs/adr/`.
+- **Sucursales, horarios y recursos de Agenda** (AGENDA-CORE-02, Sprint 2): sucursales como entidad Core
+  (`branches`: dirección, contacto, coordenadas, zona IANA —por defecto la de la empresa— y `slug` único por empresa),
+  horario semanal en hora local con varios intervalos por día (`PUT /agenda/branches/{id}/schedule`), días especiales
+  cerrados u horario especial (`/agenda/branches/{id}/exceptions`), horario efectivo por día
+  (`GET /agenda/branches/{id}/hours`, base del motor de disponibilidad) y recursos por sucursal con capacidad
+  (`/agenda/resources`). Desactivar en lugar de borrar; todo auditado (`agenda.branch.*`, `agenda.resource.*`); acceso
+  con `require_app('agenda')` y permisos `agenda.read`, `agenda.branches.manage`, `agenda.resources.manage`. Límite de
+  sucursales activas por plan con el derecho `agenda.branches` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
+  Ver `docs/agenda/AGENDA-CORE-02.md`.
+- Migración aditiva `c20000000001`: tablas `branches`, `branch_schedules`, `schedule_exceptions` y `agenda_resources`.
 - Migración aditiva `c19000000001`: `product_code` en `billing_plans` y `tenant_subscriptions` (`events` por
   defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.
 
