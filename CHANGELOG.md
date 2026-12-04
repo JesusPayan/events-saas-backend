@@ -22,6 +22,19 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   con `require_app('agenda')` y permisos `agenda.read`, `agenda.branches.manage`, `agenda.resources.manage`. Límite de
   sucursales activas por plan con el derecho `agenda.branches` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
   Ver `docs/agenda/AGENDA-CORE-02.md`.
+- **Servicios y profesionales de Agenda** (AGENDA-CATALOG-01, Sprint 3): categorías opcionales, servicios con duración,
+  tiempos de preparación y limpieza, precio y moneda, capacidad por cita, anticipo (sin anticipo, fijo o porcentaje,
+  calculado en el servidor), hasta 20 variantes, sucursales donde se ofrecen y recursos requeridos por tipo
+  (`/agenda/service-categories`, `/agenda/services`). Profesionales con cuenta de EasiAcc opcional, color, servicios con
+  precio y duración especiales, sucursales, horario semanal por sucursal sin traslapes entre sucursales, ausencias y
+  disponibilidad efectiva por día (`/agenda/professionals`, `/{id}/schedule`, `/{id}/time-off`, `/{id}/hours`; aún sin
+  citas). Desactivar en lugar de borrar; todo auditado (`agenda.category.*`, `agenda.service.*`,
+  `agenda.professional.*`); permisos `agenda.services.manage` y `agenda.professionals.manage`. Límite de profesionales
+  activos por plan con el derecho `agenda.professionals` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
+  Ver `docs/agenda/AGENDA-CATALOG-01.md`.
+- Migración aditiva `c21000000001`: tablas `agenda_service_categories`, `agenda_services`, `agenda_service_variants`,
+  `agenda_service_branches`, `agenda_service_resources`, `agenda_professionals`, `agenda_professional_services`,
+  `agenda_professional_branches`, `agenda_professional_schedules` y `agenda_professional_time_off`.
 - Migración aditiva `c20000000001`: tablas `branches`, `branch_schedules`, `schedule_exceptions` y `agenda_resources`.
 - Migración aditiva `c19000000001`: `product_code` en `billing_plans` y `tenant_subscriptions` (`events` por
   defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.

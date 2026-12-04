@@ -9,6 +9,7 @@ from app.models import quote_share_link as _quote_share_link  # noqa: F401  CUST
 from app.models import website as _website  # noqa: F401  WEB-01
 from app.models import suite as _suite  # noqa: F401  AGENDA-CORE-01
 from app.models import branches as _branches  # noqa: F401  AGENDA-CORE-02
+from app.models import agenda_catalog as _agenda_catalog  # noqa: F401  AGENDA-CATALOG-01
 from .quote import Quote
 from .quote_item import QuoteItem
 from .quote_version import QuoteVersion
