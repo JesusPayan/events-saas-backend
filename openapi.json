@@ -2234,6 +2234,11 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "series_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "AGENDA-CALENDAR-02: serie recurrente a la que pertenece"
           }
         }
       },
@@ -2284,6 +2289,99 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AgendaAppointmentSeries": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "branch_id": {
+            "type": "integer"
+          },
+          "client_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "biweekly",
+              "monthly"
+            ]
+          },
+          "occurrences": {
+            "type": "integer"
+          },
+          "first_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "local_time": {
+            "type": "string",
+            "example": "10:00"
+          },
+          "created_by": {
+            "type": "integer",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaAppointment"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "date_local": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "start_local": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": "boolean"
+                },
+                "professional": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "display_name": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Motivo cuando no está libre (`taken`, `closed`…)"
+                }
+              }
+            },
+            "description": "Solo al crear: fechas omitidas con `skip_unavailable`"
+          },
+          "canceled_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Solo al cancelar"
           }
         }
       }
@@ -11688,6 +11786,24 @@
               "type": "string"
             },
             "description": "Uno o varios separados por coma"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "AGENDA-CALENDAR-02: busca en nombre, teléfono o correo del cliente, servicio o variante y notas (máx. 80 caracteres)"
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "AGENDA-CALENDAR-02"
           }
         ]
       },
@@ -12695,6 +12811,924 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/agenda/appointments/recurring/preview": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Vista previa de serie",
+        "description": "Fechas de la serie (misma hora local de la sucursal; mensual = mismo día o el último del mes) y si cada una está libre hoy según el motor de disponibilidad. No bloquea ni guarda nada. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_frequency`, `invalid_number`, `invalid_field`, `invalid_fields`, `invalid_status`, `series_too_long`, validación del cliente"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`"
+          },
+          "200": {
+            "description": "Fechas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "branch_id": {
+                      "type": "integer"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "frequency": {
+                      "type": "string"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "available_count": {
+                      "type": "integer"
+                    },
+                    "occurrences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "start_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "date_local": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "start_local": {
+                            "type": "string"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "professional": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "display_name": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "reason": {
+                            "type": "string",
+                            "description": "Motivo cuando no está libre (`taken`, `closed`…)"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id",
+                  "start_at",
+                  "recurrence"
+                ],
+                "description": "Mismos campos que `POST /agenda/appointments` (sin `hold_minutes`) más la regla.",
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Primera cita (con zona, sin segundos)"
+                  },
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "client": {
+                    "type": "object"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "pending_confirmation"
+                    ],
+                    "default": "confirmed"
+                  },
+                  "apply_policy": {
+                    "type": "boolean"
+                  },
+                  "skip_unavailable": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "recurrence": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "frequency",
+                      "count"
+                    ],
+                    "properties": {
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "weekly",
+                          "biweekly",
+                          "monthly"
+                        ]
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 26
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/recurring": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Crear citas recurrentes",
+        "description": "Crea de 2 a 26 citas normales (cada una con bloqueo `FOR UPDATE`, recálculo, precio congelado e historial) en una transacción `READ COMMITTED`. Sin `skip_unavailable`, si alguna fecha está ocupada no se crea nada (`409 series_unavailable` con `unavailable`). Acepta `Idempotency-Key`. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_frequency`, `invalid_number`, `invalid_field`, `invalid_fields`, `invalid_status`, `series_too_long`, validación del cliente"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`, `client_not_found`"
+          },
+          "409": {
+            "description": "`series_unavailable` (con `unavailable`), `booking_busy_retry`, errores de idempotencia"
+          },
+          "400": {
+            "description": "`invalid_idempotency_key`"
+          },
+          "201": {
+            "description": "Serie creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentSeries"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id",
+                  "start_at",
+                  "recurrence"
+                ],
+                "description": "Mismos campos que `POST /agenda/appointments` (sin `hold_minutes`) más la regla.",
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Primera cita (con zona, sin segundos)"
+                  },
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "client": {
+                    "type": "object"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "pending_confirmation"
+                    ],
+                    "default": "confirmed"
+                  },
+                  "apply_policy": {
+                    "type": "boolean"
+                  },
+                  "skip_unavailable": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "recurrence": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "frequency",
+                      "count"
+                    ],
+                    "properties": {
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "weekly",
+                          "biweekly",
+                          "monthly"
+                        ]
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 2,
+                        "maximum": 26
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/series/{series_id}": {
+      "parameters": [
+        {
+          "name": "series_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Serie de citas",
+        "description": "La regla y sus citas. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`series_not_found`"
+          },
+          "200": {
+            "description": "Serie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentSeries"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/series/{series_id}/cancel": {
+      "parameters": [
+        {
+          "name": "series_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cancelar serie",
+        "description": "Cancela con motivo las citas **futuras** de la serie que aún se pueden cancelar (con historial); no toca las pasadas ni las atendidas. Permiso `agenda.cancel`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`series_not_found`"
+          },
+          "409": {
+            "description": "`nothing_to_cancel`, `booking_busy_retry`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_fields`"
+          },
+          "200": {
+            "description": "Serie con `canceled_ids`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentSeries"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/clients/{client_id}": {
+      "parameters": [
+        {
+          "name": "client_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Perfil de cliente (Agenda)",
+        "description": "Datos de contacto, métricas e historial de citas del cliente (mismo registro de clientes que Events). Permiso `agenda.customers.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`client_not_found`"
+          },
+          "200": {
+            "description": "Perfil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "first_name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "whatsapp": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "notes": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "stats": {
+                      "type": "object",
+                      "description": "Derivadas de las citas (nunca guardadas)",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "visits": {
+                          "type": "integer",
+                          "description": "Llegó, en curso o completada, ya iniciadas"
+                        },
+                        "completed": {
+                          "type": "integer"
+                        },
+                        "no_show": {
+                          "type": "integer"
+                        },
+                        "canceled": {
+                          "type": "integer"
+                        },
+                        "upcoming": {
+                          "type": "integer"
+                        },
+                        "first_visit_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_visit_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "spent_by_currency": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "description": "Precio congelado de citas completadas, por moneda, sin conversión"
+                        },
+                        "favorite_service": {
+                          "type": "object",
+                          "nullable": true
+                        },
+                        "favorite_professional": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "next_appointment": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AgendaAppointment"
+                        }
+                      ],
+                      "nullable": true
+                    },
+                    "appointments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaAppointment"
+                      },
+                      "description": "Más recientes primero (máximo 100)"
+                    },
+                    "appointments_truncated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "patch": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Editar cliente (Agenda)",
+        "description": "Actualiza nombre, contacto y notas; debe quedar teléfono o correo. Auditado (`agenda.client.updated`, solo nombres de campos). Permiso `agenda.customers.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`client_not_found`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `required_field`, `invalid_email`, `invalid_phone`, `client_contact_required`"
+          },
+          "200": {
+            "description": "Perfil actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "first_name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "name": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "phone": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "whatsapp": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "email": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "notes": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "status": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "created_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "id": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "stats": {
+                      "type": "object",
+                      "description": "Derivadas de las citas (nunca guardadas)",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "visits": {
+                          "type": "integer",
+                          "description": "Llegó, en curso o completada, ya iniciadas"
+                        },
+                        "completed": {
+                          "type": "integer"
+                        },
+                        "no_show": {
+                          "type": "integer"
+                        },
+                        "canceled": {
+                          "type": "integer"
+                        },
+                        "upcoming": {
+                          "type": "integer"
+                        },
+                        "first_visit_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "last_visit_at": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "spent_by_currency": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "description": "Precio congelado de citas completadas, por moneda, sin conversión"
+                        },
+                        "favorite_service": {
+                          "type": "object",
+                          "nullable": true
+                        },
+                        "favorite_professional": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "next_appointment": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/AgendaAppointment"
+                        }
+                      ],
+                      "nullable": true
+                    },
+                    "appointments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaAppointment"
+                      },
+                      "description": "Más recientes primero (máximo 100)"
+                    },
+                    "appointments_truncated": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "first_name": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "last_name": {
+                    "type": "string",
+                    "maxLength": 150,
+                    "nullable": true
+                  },
+                  "phone": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "whatsapp": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "nullable": true
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/ics": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cita en iCalendar",
+        "description": "Archivo `.ics` (RFC 5545) de la cita para Google Calendar, Outlook o Apple Calendar; sin teléfono ni correo del cliente. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "200": {
+            "description": "Archivo .ics",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/calendar.ics": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Exportar agenda a iCalendar",
+        "description": "Citas de la sucursal (y opcionalmente de un profesional) en un rango de fechas locales de hasta 62 días; sin canceladas ni vencidas salvo `include_canceled`. Descarga autenticada (no hay feed público). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_id`, `invalid_date`, `invalid_date_range`, `date_range_too_long`, `invalid_boolean`"
+          },
+          "200": {
+            "description": "Archivo .ics",
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "include_canceled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": ""
+          }
+        ]
       }
     }
   }

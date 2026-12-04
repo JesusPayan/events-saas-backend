@@ -14,7 +14,7 @@ Todo bajo `require_app('agenda')`; la bandera `suite.agenda` sigue **apagada**.
 | El motor de disponibilidad respeta los bloqueos (reservar, reprogramar, walk-in) | Implementado y probado |
 | Walk-in: cliente sin cita que empieza ahora (`POST /agenda/appointments/walk-in`) | Implementado y probado |
 
-**No incluido (por diseño):** notificaciones al cliente (S7), portal público (S8), cobro de anticipos (S10), bloqueos
+**No incluido (por diseño):** notificaciones al cliente (S11), portal público (S8), cobro de anticipos (S10), bloqueos
 recurrentes (se capturan uno por uno, máximo 31 días cada uno).
 
 ## Calendario

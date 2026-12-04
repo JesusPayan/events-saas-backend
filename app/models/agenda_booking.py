@@ -67,6 +67,8 @@ class AgendaAppointment(db.Model):
     source = db.Column(db.String(20), nullable=False, default="panel", server_default="panel")
     notes = db.Column(db.String(1000), nullable=True)
     cancel_reason = db.Column(db.String(300), nullable=True)
+    # AGENDA-CALENDAR-02: cita que forma parte de una serie recurrente (nulo = cita suelta).
+    series_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointment_series.id"), nullable=True)
     created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
@@ -80,6 +82,7 @@ class AgendaAppointment(db.Model):
         Index("ix_agenda_appointments_pro_occupied", "professional_id", "occupied_from", "occupied_until"),
         Index("ix_agenda_appointments_tenant_start", "tenant_id", "start_at"),
         Index("ix_agenda_appointments_branch_start", "branch_id", "start_at"),
+        Index("ix_agenda_appointments_series", "series_id", "start_at"),
     )
 
 
@@ -165,4 +168,31 @@ class AgendaCalendarBlock(db.Model):
         Index("ix_agenda_calendar_blocks_pro", "professional_id", "starts_at", "ends_at"),
         Index("ix_agenda_calendar_blocks_resource", "resource_id", "starts_at", "ends_at"),
         Index("ix_agenda_calendar_blocks_branch", "tenant_id", "branch_id", "starts_at"),
+    )
+
+
+SERIES_FREQUENCIES = ("weekly", "biweekly", "monthly")
+
+
+class AgendaAppointmentSeries(db.Model):
+    """AGENDA-CALENDAR-02: serie de citas recurrentes. Cada cita de la serie es una cita normal (con su propio bloqueo,
+    precio congelado e historial); la serie solo guarda la regla con la que se generaron y permite cancelarlas juntas.
+    La hora es **local** de la sucursal: se conserva al cruzar un cambio de horario."""
+    __tablename__ = "agenda_appointment_series"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    branch_id = db.Column(db.BigInteger, db.ForeignKey("branches.id"), nullable=False)
+    client_id = db.Column(db.BigInteger, db.ForeignKey("clients.id"), nullable=True)
+    frequency = db.Column(db.String(10), nullable=False)
+    occurrences = db.Column(db.SmallInteger, nullable=False)
+    first_date = db.Column(db.Date, nullable=False)
+    local_time = db.Column(db.String(5), nullable=False)
+    created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    __table_args__ = (
+        CheckConstraint("frequency IN ('weekly','biweekly','monthly')", name="ck_agenda_appointment_series_frequency"),
+        CheckConstraint("occurrences BETWEEN 2 AND 26", name="ck_agenda_appointment_series_occurrences"),
+        Index("ix_agenda_appointment_series_tenant", "tenant_id", "created_at"),
     )

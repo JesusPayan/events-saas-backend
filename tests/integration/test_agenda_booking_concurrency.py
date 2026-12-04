@@ -5,7 +5,7 @@ Cada prueba crea su propia sucursal, servicio y profesionales con un sufijo úni
 """
 import os
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from threading import Barrier
 from urllib.parse import urlsplit
@@ -259,3 +259,33 @@ def test_block_waits_for_a_booking_in_progress_and_sees_it(agenda_world, flask_a
         finally:
             conn.close()
             db.session.remove()
+
+
+def test_series_and_single_bookings_race_never_overbook(agenda_world, flask_app):
+    """AGENDA-CALENDAR-02: 3 series semanales (todo o nada) contra 3 reservas sueltas de la 2.ª fecha, mismo profesional
+    y la única silla. O gana una serie completa o gana una reserva suelta; nunca se empalman."""
+    w = agenda_world
+    week2 = (date.fromisoformat(DAY) + timedelta(weeks=1)).isoformat()
+    bodies = []
+    for i in range(3):
+        bodies.append(("recurring", {**_payload(w, "17:30", w["pros"][0], i),
+                                     "recurrence": {"frequency": "weekly", "count": 3}}))
+        single = _payload(w, "17:30", w["pros"][0], 10 + i)
+        single["start_at"] = f"{week2}T17:30:00Z"
+        bodies.append(("single", single))
+    barrier = Barrier(len(bodies))
+
+    def post(item):
+        kind, body = item
+        barrier.wait(timeout=10)
+        url = f"{w['base_url']}/agenda/appointments" + ("/recurring" if kind == "recurring" else "")
+        r = requests.post(url, json=body, headers=w["headers"], timeout=60)
+        return kind, r.status_code, r.json()
+
+    with ThreadPoolExecutor(max_workers=len(bodies)) as pool:
+        results = list(pool.map(post, bodies))
+    won = [(kind, body) for kind, code, body in results if code == 201]
+    assert len(won) == 1, results
+    assert all(body["error"] in ("slot_unavailable", "series_unavailable", "booking_busy_retry")
+               for _, code, body in results if code != 201), results
+    assert _count(flask_app, w) == (3 if won[0][0] == "recurring" else 1)
