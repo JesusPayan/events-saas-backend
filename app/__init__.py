@@ -389,6 +389,8 @@ def create_app(config_override=None):
     app.register_blueprint(agenda_appointments_bp, url_prefix='/api/v1')
     from app.api.agenda_calendar import bp as agenda_calendar_bp  # AGENDA-CALENDAR-01
     app.register_blueprint(agenda_calendar_bp, url_prefix='/api/v1')
+    from app.api.agenda_records import bp as agenda_records_bp  # AGENDA-CALENDAR-02
+    app.register_blueprint(agenda_records_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli

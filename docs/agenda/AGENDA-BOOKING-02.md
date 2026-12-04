@@ -19,7 +19,7 @@ Rama `feature/AGENDA-BOOKING-02` (backend y frontend), sobre `feature/AGENDA-BOO
 | `Idempotency-Key` al reservar | Implementado y probado |
 | Pantallas «Citas», detalle y «Agendar» desde Disponibilidad (frontend) | Ver CHANGELOG del frontend |
 
-**No incluido (por diseño):** calendario visual (S6), notificaciones al cliente (S7), portal público (S8), cobro de
+**No incluido (por diseño):** calendario visual (S6), búsqueda y citas recurrentes (S7), notificaciones al cliente (S11), portal público (S8), cobro de
 anticipos (S10; hoy un apartado se confirma a mano). No se crean eventos ni se toca el inventario de Events.
 
 ## Reserva sin doble ocupación

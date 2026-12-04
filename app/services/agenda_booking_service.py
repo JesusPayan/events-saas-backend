@@ -15,7 +15,7 @@ Invariantes:
 import re
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from app.extensions import db
 from app.models.agenda_booking import (
@@ -204,10 +204,8 @@ def _set_resources(appointment, resources):
 
 # ---------------------------------------------------------------------------------------------- crear
 
-def create_appointment(tenant_id, actor_id, payload, *, now=None):
-    if not isinstance(payload, dict) or set(payload) - CREATE_FIELDS:
-        raise CatalogError("invalid_fields")
-    now = _now(now)
+def _parse_create(payload):
+    """Valida los campos de una reserva (sin tocar la base, salvo para buscar al cliente existente)."""
     status = payload.get("status", "confirmed")
     if status not in INITIAL_STATUSES:
         raise CatalogError("invalid_status", field="status")
@@ -218,23 +216,25 @@ def create_appointment(tenant_id, actor_id, payload, *, now=None):
         hold = DEFAULT_HOLD_MINUTES if hold is None else hold
         if isinstance(hold, bool) or not isinstance(hold, int) or not HOLD_MINUTES[0] <= hold <= HOLD_MINUTES[1]:
             raise CatalogError("invalid_number", field="hold_minutes", min=HOLD_MINUTES[0], max=HOLD_MINUTES[1])
-    start = parse_start(payload.get("start_at"))
-    notes = _text(payload.get("notes"), "notes", 1000)
-    apply_policy = _bool(payload.get("apply_policy"), "apply_policy", False)
-    client = _client(tenant_id, payload)
+    return {"status": status, "hold": hold, "notes": _text(payload.get("notes"), "notes", 1000),
+            "apply_policy": _bool(payload.get("apply_policy"), "apply_policy", False)}
 
+
+def _book(tenant_id, actor_id, payload, *, client, start, status, hold, notes, apply_policy, now, series_id=None):
+    """Reserva una cita (bloqueo + recálculo + escritura). ``client`` ya validado (puede no estar guardado aún)."""
     ctx, offer, (start, end, occ_from, occ_until), resources = _reserve(
         tenant_id, branch_id=payload.get("branch_id"), service_id=payload.get("service_id"),
         variant_id=payload.get("variant_id"), professional_id=payload.get("professional_id"), start=start,
         apply_policy=apply_policy, now=now)
     service, variant = ctx["service"], ctx["variant"]
-    if client.id is None:
+    if client is not None and client.id is None:
         db.session.add(client)
         db.session.flush()
     appointment = AgendaAppointment(
         tenant_id=tenant_id, branch_id=ctx["branch"].id, professional_id=offer.professional.id, service_id=service.id,
-        variant_id=variant.id if variant else None, client_id=client.id, status=status, start_at=start, end_at=end,
-        occupied_from=occ_from, occupied_until=occ_until, source="panel", notes=notes, created_by=actor_id,
+        variant_id=variant.id if variant else None, client_id=client.id if client else None, status=status,
+        start_at=start, end_at=end, occupied_from=occ_from, occupied_until=occ_until, source="panel", notes=notes,
+        created_by=actor_id, series_id=series_id,
         hold_expires_at=now + timedelta(minutes=hold) if status == "pending_payment" else None)
     db.session.add(appointment)
     db.session.flush()
@@ -244,10 +244,22 @@ def create_appointment(tenant_id, actor_id, payload, *, now=None):
         variant_name=variant.name if variant else None, duration_minutes=offer.duration, price=offer.price,
         deposit_amount=offer.deposit, currency=service.currency))
     _set_resources(appointment, resources)
-    _history(appointment, "created", status, actor_id,
-             details={"start_at": engine._iso(start), "professional_id": offer.professional.id})
+    details = {"start_at": engine._iso(start), "professional_id": offer.professional.id}
+    if series_id is not None:
+        details["series_id"] = series_id
+    _history(appointment, "created", status, actor_id, details=details)
     db.session.flush()
     return appointment
+
+
+def create_appointment(tenant_id, actor_id, payload, *, now=None):
+    if not isinstance(payload, dict) or set(payload) - CREATE_FIELDS:
+        raise CatalogError("invalid_fields")
+    now = _now(now)
+    opts = _parse_create(payload)
+    start = parse_start(payload.get("start_at"))
+    client = _client(tenant_id, payload)
+    return _book(tenant_id, actor_id, payload, client=client, start=start, now=now, **opts)
 
 
 WALK_IN_FIELDS = {"branch_id", "service_id", "variant_id", "professional_id", "client_id", "client", "notes", "status"}
@@ -339,7 +351,7 @@ def serialize_appointment(a, *, detail=False, branches=None, now=None):
         "price": str(item.price) if item else None, "deposit_amount": str(item.deposit_amount) if item else None,
         "currency": item.currency if item else None, "duration_minutes": item.duration_minutes if item else None,
         "hold_expires_at": engine._iso(a.hold_expires_at) if a.hold_expires_at else None,
-        "hold_expired": _hold_expired(a, _now(now)), "source": a.source,
+        "hold_expired": _hold_expired(a, _now(now)), "source": a.source, "series_id": a.series_id,
     }
     if detail:
         data.update({
@@ -360,7 +372,7 @@ def serialize_appointment(a, *, detail=False, branches=None, now=None):
 
 
 def list_appointments(tenant_id, *, date_from=None, date_to=None, branch_id=None, professional_id=None,
-                      statuses=None, client_id=None, now=None):
+                      statuses=None, client_id=None, service_id=None, q=None, now=None):
     now = _now(now)
     if branch_id is not None:
         tz_name = db.session.scalar(select(Branch.timezone).where(Branch.tenant_id == tenant_id, Branch.id == branch_id))
@@ -385,6 +397,20 @@ def list_appointments(tenant_id, *, date_from=None, date_to=None, branch_id=None
         query = query.where(AgendaAppointment.professional_id == professional_id)
     if client_id is not None:
         query = query.where(AgendaAppointment.client_id == client_id)
+    if service_id is not None:
+        query = query.where(AgendaAppointment.service_id == service_id)
+    q = (q or "").strip()[:80]
+    if q:
+        # AGENDA-CALENDAR-02: búsqueda por cliente (nombre, teléfono, correo), servicio o notas de la cita.
+        like = f"%{_SEARCH_RE.sub(lambda m: chr(92) + m.group(0), q)}%"
+        clients = select(Client.id).where(Client.tenant_id == tenant_id, or_(
+            Client.first_name.ilike(like), Client.last_name.ilike(like), Client.phone.ilike(like),
+            Client.email.ilike(like), (Client.first_name + " " + func.coalesce(Client.last_name, "")).ilike(like)))
+        items = select(AgendaAppointmentItem.appointment_id).where(
+            AgendaAppointmentItem.tenant_id == tenant_id, or_(AgendaAppointmentItem.service_name.ilike(like),
+                                                              AgendaAppointmentItem.variant_name.ilike(like)))
+        query = query.where(or_(AgendaAppointment.client_id.in_(clients), AgendaAppointment.id.in_(items),
+                                AgendaAppointment.notes.ilike(like)))
     if statuses:
         unknown = set(statuses) - set(APPOINTMENT_STATUSES)
         if unknown:

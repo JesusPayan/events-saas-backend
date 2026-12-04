@@ -54,6 +54,14 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   candado `FOR UPDATE` que una reserva) que el motor de disponibilidad respeta, y walk-ins
   (`POST /agenda/appointments/walk-in`: cliente opcional, empieza ahora, `Idempotency-Key`). Mover citas desde el
   calendario usa la reprogramación existente. Ver `docs/agenda/AGENDA-CALENDAR-01.md`.
+- **Búsqueda, citas recurrentes, perfil de cliente e iCalendar** (AGENDA-CALENDAR-02, Sprint 7): búsqueda en
+  `GET /agenda/appointments` (`q` por cliente, teléfono, correo, servicio o notas y `service_id`); series de 2 a 26
+  citas semanales, cada 2 semanas o mensuales a la misma hora local (`POST /agenda/appointments/recurring` y
+  `/preview`, «todo o nada» u omitir ocupadas, `Idempotency-Key`; `GET /agenda/series/{id}` y `/cancel` para las
+  futuras); perfil de cliente con métricas e historial (`GET|PATCH /agenda/clients/{id}`, edición auditada sin copiar
+  datos personales) y exportación `.ics` de una cita o de un rango (`/agenda/appointments/{id}/ics`,
+  `/agenda/calendar.ics`). Ver `docs/agenda/AGENDA-CALENDAR-02.md`.
+- Migración aditiva `c25000000001`: tabla `agenda_appointment_series` y columna `series_id` en `agenda_appointments`.
 - Migración aditiva `c24000000001`: tabla `agenda_calendar_blocks`.
 - Migración aditiva `c23000000001`: columnas `notes` y `cancel_reason` en `agenda_appointments`, tablas
   `agenda_appointment_items` y `agenda_appointment_history`.

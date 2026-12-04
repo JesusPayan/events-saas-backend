@@ -45,7 +45,8 @@ def list_appointments():
         return jsonify(booking.list_appointments(
             g.tenant_id, date_from=request.args.get("from") or None, date_to=request.args.get("to") or None,
             branch_id=_int_arg("branch_id"), professional_id=_int_arg("professional_id"),
-            client_id=_int_arg("client_id"), statuses=statuses)), 200
+            client_id=_int_arg("client_id"), service_id=_int_arg("service_id"), statuses=statuses,
+            q=request.args.get("q"))), 200
     except BranchError as exc:
         return _error(exc)
 
