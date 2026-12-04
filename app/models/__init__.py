@@ -7,6 +7,7 @@ from app.models import inventory_bundle as _inventory_bundle  # noqa: F401  INV-
 from app.models import quote_template as _quote_template  # noqa: F401  SALES-ADV-02
 from app.models import quote_share_link as _quote_share_link  # noqa: F401  CUSTOMER-PORTAL-01
 from app.models import website as _website  # noqa: F401  WEB-01
+from app.models import suite as _suite  # noqa: F401  AGENDA-CORE-01
 from .quote import Quote
 from .quote_item import QuoteItem
 from .quote_version import QuoteVersion

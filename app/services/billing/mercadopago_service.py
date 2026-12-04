@@ -107,7 +107,11 @@ def create_checkout(tenant_id, price_id, payer_email):
     plan = db.session.get(BillingPlan, price.plan_id) if price else None
     if not price or not price.active or not plan or not plan.active or price.currency != 'MXN' or price.amount <= 0:
         raise BillingMPError('invalid_plan_price', 422)
-    current = db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id, TenantSubscription.status.in_(['active','trialing','past_due','paused'])).limit(1))
+    # AGENDA-CORE-01: el autoservicio de pago solo vende Events. Las apps en vista previa (Agenda) las habilita
+    # la plataforma; nunca se cobran por aquí hasta que el dueño apruebe sus condiciones comerciales.
+    if plan.product_code != 'events':
+        raise BillingMPError('product_not_purchasable', 409)
+    current = db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id, TenantSubscription.product_code == 'events', TenantSubscription.status.in_(['active','trialing','past_due','paused'])).limit(1))
     if current:
         raise BillingMPError('subscription_already_exists', 409)
     pending = db.session.scalar(select(MPCheckout).where(MPCheckout.tenant_id == tenant_id, MPCheckout.status.in_(['pending','authorized'])).order_by(MPCheckout.id.desc()).limit(1).with_for_update())
@@ -198,6 +202,7 @@ def cancel_tenant_subscription(tenant_id, actor_id):
     """
     sub = db.session.scalar(select(TenantSubscription).where(
         TenantSubscription.tenant_id == tenant_id,
+        TenantSubscription.product_code == 'events',
         TenantSubscription.provider == 'mercadopago',
         TenantSubscription.status.in_(['active', 'trialing', 'past_due', 'paused'])
     ).order_by(TenantSubscription.id.desc()).limit(1))
@@ -337,7 +342,7 @@ def reconcile_payment(payment_id):
             return False
         sub = db.session.scalar(select(TenantSubscription).where(TenantSubscription.provider == 'mercadopago', TenantSubscription.provider_subscription_id == provider_id).with_for_update())
         if sub is None:
-            active = db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == checkout.tenant_id, TenantSubscription.status.in_(['active','trialing','past_due','paused'])).limit(1))
+            active = db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == checkout.tenant_id, TenantSubscription.product_code == 'events', TenantSubscription.status.in_(['active','trialing','past_due','paused'])).limit(1))
             if active:
                 db.session.rollback()
                 return False

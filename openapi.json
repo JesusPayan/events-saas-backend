@@ -718,6 +718,114 @@
             "type": "boolean"
           }
         }
+      },
+      "SuiteApp": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "agenda"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "preview",
+              "coming_soon"
+            ]
+          },
+          "route": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ruta del frontend; solo si hay acceso"
+          },
+          "access": {
+            "type": "object",
+            "properties": {
+              "allowed": {
+                "type": "boolean"
+              },
+              "reason": {
+                "type": "string",
+                "example": "not_subscribed"
+              }
+            }
+          },
+          "subscription": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "plan_code": {
+                "type": "string"
+              },
+              "plan_name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "current_period_end": {
+                "type": "string",
+                "nullable": true
+              },
+              "trial_ends_at": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "purchasable": {
+            "type": "boolean",
+            "description": "Solo las apps lanzadas se contratan por autoservicio"
+          }
+        }
+      },
+      "SuiteTerminology": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "terms": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "singular": {
+                  "type": "string"
+                },
+                "plural": {
+                  "type": "string"
+                },
+                "default_singular": {
+                  "type": "string"
+                },
+                "default_plural": {
+                  "type": "string"
+                },
+                "customized": {
+                  "type": "boolean"
+                }
+              }
+            },
+            "description": "Claves: professional, service, appointment, client, branch, resource"
+          },
+          "presets": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -7645,6 +7753,214 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/suite/apps": {
+      "get": {
+        "tags": [
+          "EasiAcc Suite"
+        ],
+        "summary": "Aplicaciones de EasiAcc Suite",
+        "description": "Apps contratadas, disponibles y próximamente, con acceso decidido en el servidor. Las apps en vista previa (Agenda) solo aparecen con la bandera de plataforma `suite.agenda`. Permiso: `tenant.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o empresa inactiva"
+          },
+          "200": {
+            "description": "Lista",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SuiteApp"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/suite/apps/{app_code}/access": {
+      "get": {
+        "tags": [
+          "EasiAcc Suite"
+        ],
+        "summary": "Acceso a una aplicación",
+        "description": "`reason`: `allowed`, `app_coming_soon`, `app_unavailable`, `not_subscribed`, `subscription_inactive`, `period_expired`, `trial_expired`, `feature_disabled`… Permiso: `tenant.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "Permiso insuficiente o empresa inactiva"
+          },
+          "200": {
+            "description": "Decisión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "app": {
+                      "type": "string"
+                    },
+                    "allowed": {
+                      "type": "boolean"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`app_not_found`"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/suite/terminology/agenda": {
+      "get": {
+        "tags": [
+          "EasiAcc Suite"
+        ],
+        "summary": "Terminología de EasiAcc Agenda",
+        "description": "Términos vigentes de la empresa (los no personalizados usan el valor por defecto) y sugerencias por giro. Permiso: `agenda.read` y acceso a Agenda.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden` o `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Terminología",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteTerminology"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "put": {
+        "tags": [
+          "EasiAcc Suite"
+        ],
+        "summary": "Personalizar la terminología de Agenda",
+        "description": "Lista cerrada de términos; `null` restablece el valor por defecto; `preset` aplica la sugerencia de un giro. Solo letras, espacios, punto y guion (máx. 40). Permiso: `agenda.settings.manage` y acceso a Agenda. Auditado (`suite.terminology.updated`).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "example": "barbershop"
+                  },
+                  "terms": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "object",
+                      "nullable": true,
+                      "additionalProperties": false,
+                      "required": [
+                        "singular",
+                        "plural"
+                      ],
+                      "properties": {
+                        "singular": {
+                          "type": "string",
+                          "maxLength": 40
+                        },
+                        "plural": {
+                          "type": "string",
+                          "maxLength": 40
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden` o `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Terminología actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteTerminology"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_preset`, `unknown_term`, `invalid_term` (con `field`)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
       }
     }
   }

@@ -411,8 +411,10 @@ def _subscription_status(tenant_ids):
     if not tenant_ids:
         return {}
     from app.models.billing import TenantSubscription
+    # AGENDA-CORE-01: la columna «suscripción» de organizaciones sigue siendo la de Events.
     rows = db.session.execute(select(TenantSubscription.tenant_id, TenantSubscription.status).where(
-        TenantSubscription.tenant_id.in_(tenant_ids)).order_by(TenantSubscription.id)).all()
+        TenantSubscription.tenant_id.in_(tenant_ids), TenantSubscription.product_code == "events")
+        .order_by(TenantSubscription.id)).all()
     return {tenant_id: status for tenant_id, status in rows}
 
 
@@ -479,7 +481,8 @@ _RENEWING = ("active", "trialing", "past_due", "paused", "incomplete")
 
 def _latest_subscription(tenant_id):
     from app.models.billing import TenantSubscription
-    return db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id)
+    return db.session.scalar(select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id,
+                                                              TenantSubscription.product_code == "events")
                              .order_by(TenantSubscription.created_at.desc(), TenantSubscription.id.desc()).limit(1))
 
 

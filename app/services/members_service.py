@@ -22,6 +22,7 @@ from app.models import Tenant
 from app.models.identity import (
     Membership, Permission, Role, RolePermission, TenantInvitation, User, now,
 )
+from app.suite_registry import AGENDA_OPERATION_PERMISSIONS, AGENDA_PERMISSIONS, AGENDA_READ_PERMISSIONS
 
 OWNER_PERMISSIONS = (
     "tenant.read",
@@ -38,7 +39,7 @@ OWNER_PERMISSIONS = (
     "finance.read", "finance.manage",
     # WEB-01: página web (configurar/publicar) y atención de solicitudes web.
     "website.manage", "website.requests",
-)
+) + tuple(AGENDA_PERMISSIONS)  # AGENDA-CORE-01: solo surten efecto si la empresa tiene EasiAcc Agenda.
 
 ROLE_TEMPLATES = {
     # Todo excepto contratar o cancelar la suscripción.
@@ -53,11 +54,11 @@ ROLE_TEMPLATES = {
         "contracts.create", "contracts.read", "contracts.update",
         "catalog.read", "catalog.manage",
         "website.requests",
-    ),
+    ) + AGENDA_OPERATION_PERMISSIONS,
     "viewer": (
         "tenant.read", "clients.read", "events.read", "inventory.read", "quotes.read", "contracts.read",
         "catalog.read",
-    ),
+    ) + AGENDA_READ_PERMISSIONS,
     # CAT-01: proveedor externo; solo ve y confirma sus propias partidas.
     "provider": ("tenant.read", "provider.items"),
 }
@@ -112,6 +113,20 @@ def ensure_role(tenant_id, role_key):
 def ensure_owner_role(tenant_id):
     """Rol propietario (no asignable desde la gestión de miembros)."""
     return _sync_role(tenant_id, "owner", OWNER_PERMISSIONS)
+
+
+def sync_existing_roles():
+    """AGENDA-CORE-01: agrega a los roles plantilla existentes los permisos nuevos de su plantilla.
+
+    Idempotente y solo aditivo (``_sync_role`` nunca retira permisos). Recorre los roles ya creados de cada empresa
+    (``owner`` y las plantillas asignables); no crea roles que la empresa no tenga. Devuelve cuántos roles revisó.
+    """
+    templates = dict(ROLE_TEMPLATES, owner=OWNER_PERMISSIONS)
+    roles = db.session.execute(select(Role.tenant_id, Role.name).where(Role.name.in_(tuple(templates)))).all()
+    for tenant_id, name in roles:
+        _sync_role(tenant_id, name, templates[name])
+    db.session.commit()
+    return len(roles)
 
 
 def _normalize_email(email):

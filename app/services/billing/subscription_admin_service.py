@@ -20,10 +20,16 @@ class SubscriptionError(Exception):
         self.code, self.status = code, status
 
 
-def _latest(tenant_id):
+def _latest(tenant_id, product='events'):
+    """Última suscripción de la empresa para un producto (AGENDA-CORE-01)."""
     return db.session.scalar(select(TenantSubscription).where(
-        TenantSubscription.tenant_id == tenant_id
+        TenantSubscription.tenant_id == tenant_id, TenantSubscription.product_code == product
     ).order_by(TenantSubscription.created_at.desc(), TenantSubscription.id.desc()).limit(1))
+
+
+def _plan_product(price):
+    plan = db.session.get(BillingPlan, price.plan_id)
+    return plan.product_code if plan else 'events'
 
 
 def _price(price_id):
@@ -59,11 +65,13 @@ def assign_subscription(tenant_id, price_id, actor_id, *, status='trialing', tri
         if tenant is None or tenant.status != 'active':
             raise SubscriptionError('tenant_not_found_or_inactive', 404)
         price = _price(price_id)
-        previous = _latest(tenant_id)
+        product = _plan_product(price)
+        previous = _latest(tenant_id, product)
         if previous and previous.status not in ('canceled', 'expired'):
             raise SubscriptionError('subscription_already_exists', 409)
         start = now_utc()
         sub = TenantSubscription(tenant_id=tenant_id, plan_price_id=price.id, status=status,
+                                 product_code=product,
                                  current_period_start=start,
                                  current_period_end=_period(start, price.billing_interval),
                                  trial_ends_at=(start + timedelta(days=trial_days)) if status == 'trialing' else None)
@@ -87,11 +95,14 @@ def change_plan(tenant_id, subscription_id, price_id, actor_id):
             TenantSubscription.id == subscription_id, TenantSubscription.tenant_id == tenant_id).with_for_update())
         if sub is None:
             raise SubscriptionError('subscription_not_found', 404)
-        if _latest(tenant_id).id != sub.id or sub.status not in ('trialing', 'incomplete'):
+        if _latest(tenant_id, sub.product_code).id != sub.id or sub.status not in ('trialing', 'incomplete'):
             raise SubscriptionError('plan_change_not_allowed', 409)
         if sub.provider or sub.provider_subscription_id:
             raise SubscriptionError('provider_managed_subscription', 409)
         price = _price(price_id)
+        if _plan_product(price) != sub.product_code:
+            # Cambiar de producto (p. ej. Events → Agenda) no es un cambio de plan.
+            raise SubscriptionError('product_mismatch', 422)
         if sub.plan_price_id == price.id:
             raise SubscriptionError('same_plan_price', 409)
         sub.plan_price_id = price.id
@@ -113,7 +124,7 @@ def cancel_subscription(tenant_id, subscription_id, actor_id):
             TenantSubscription.id == subscription_id, TenantSubscription.tenant_id == tenant_id).with_for_update())
         if sub is None:
             raise SubscriptionError('subscription_not_found', 404)
-        if _latest(tenant_id).id != sub.id or sub.status not in ('trialing', 'incomplete'):
+        if _latest(tenant_id, sub.product_code).id != sub.id or sub.status not in ('trialing', 'incomplete'):
             raise SubscriptionError('cancellation_not_allowed', 409)
         if sub.provider or sub.provider_subscription_id:
             raise SubscriptionError('provider_managed_subscription', 409)

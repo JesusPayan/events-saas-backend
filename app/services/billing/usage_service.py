@@ -14,7 +14,7 @@ COUNTERS = {
 }
 
 
-def get_tenant_usage(tenant_id):
+def get_tenant_usage(tenant_id, product=None):
     """Usage against the plan that currently applies.
 
     Paid plan while the subscription grants access; free tier otherwise (if seeded).
@@ -22,9 +22,11 @@ def get_tenant_usage(tenant_id):
     or ``not_subscribed`` with no items.
     """
     from app.services.billing.entitlements_service import effective_plan  # avoid import cycle
-    state = get_tenant_subscription(tenant_id)
+    from app.suite_registry import DEFAULT_PRODUCT
+    product = product or DEFAULT_PRODUCT
+    state = get_tenant_subscription(tenant_id, product)
     sub = state['subscription']
-    plan_id, tier, _reason = effective_plan(tenant_id)
+    plan_id, tier, _reason = effective_plan(tenant_id, product=product)
     if plan_id is None:
         if sub is None:
             return {'status': 'not_subscribed', 'items': []}
