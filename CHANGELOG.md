@@ -4,6 +4,24 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Unreleased]
+
+### Agregado
+- **EasiAcc Suite — núcleo** (AGENDA-CORE-01, Sprint 1 de EasiAcc Agenda; ADR-001 y ADR-002): catálogo de
+  aplicaciones (`app/suite_registry.py`: Events disponible, Agenda en vista previa, resto «próximamente»),
+  `GET /suite/apps` y `GET /suite/apps/{app}/access` con el acceso decidido en el servidor, decorador `require_app`,
+  terminología configurable de Agenda por empresa (`GET|PUT /suite/terminology/agenda`, lista cerrada, presets por
+  giro, auditado), permisos `agenda.*` en las plantillas de rol y comando `flask suite sync-roles`.
+  Bandera `suite.agenda` **apagada**. Documentación en `docs/agenda/` y `docs/adr/`.
+- Migración aditiva `c19000000001`: `product_code` en `billing_plans` y `tenant_subscriptions` (`events` por
+  defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.
+
+### Cambiado
+- Las suscripciones se evalúan **por producto** (una vigente por empresa y producto); `events` por defecto mantiene
+  el comportamiento anterior en derechos, uso, asignación manual, Mercado Pago, organizaciones y métricas SaaS.
+  El autoservicio de pago solo vende Events (`product_not_purchasable`); `change_plan` rechaza cambiar de producto
+  (`product_mismatch`). `GET /billing/plans` incluye `product_code` y lista solo planes de Events.
+
 ## [1.7.0] — 2026-12-03
 
 Sprint S5 del roadmap competitivo (COMP-00). Migraciones aditivas `c16000000001`, `c17000000001` y `c18000000001`

@@ -1,11 +1,13 @@
 from sqlalchemy import select
 from app.extensions import db
 from app.models.billing import TenantSubscription, BillingPlanPrice, BillingPlan
+from app.suite_registry import DEFAULT_PRODUCT
 
 
-def get_tenant_subscription(tenant_id):
+def get_tenant_subscription(tenant_id, product=DEFAULT_PRODUCT):
     subscription = db.session.scalar(
-        select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id)
+        select(TenantSubscription).where(TenantSubscription.tenant_id == tenant_id,
+                                         TenantSubscription.product_code == product)
         .order_by(TenantSubscription.created_at.desc(), TenantSubscription.id.desc())
         .limit(1)
     )

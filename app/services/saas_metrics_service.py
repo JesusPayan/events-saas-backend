@@ -39,8 +39,12 @@ def _month_bounds(month: date):
 
 
 def _latest_subscriptions():
-    """Última suscripción de cada empresa con su precio y plan."""
+    """Última suscripción de Events de cada empresa con su precio y plan.
+
+    AGENDA-CORE-01: las métricas siguen siendo de Events; las de la suite se agregan cuando Agenda se venda.
+    """
     latest = select(TenantSubscription.tenant_id, func.max(TenantSubscription.id).label("sid")) \
+        .where(TenantSubscription.product_code == "events") \
         .group_by(TenantSubscription.tenant_id).subquery()
     return db.session.execute(select(TenantSubscription, BillingPlanPrice, BillingPlan).join(
         latest, latest.c.sid == TenantSubscription.id).join(
@@ -69,7 +73,9 @@ def saas_metrics(month: date, now: datetime | None = None):
         item["companies"] += 1
         item["mrr"] += _monthly(p)
 
-    audits = db.session.scalars(select(SubscriptionAudit).where(
+    audits = db.session.scalars(select(SubscriptionAudit).join(
+        TenantSubscription, TenantSubscription.id == SubscriptionAudit.subscription_id).where(
+        TenantSubscription.product_code == "events",
         SubscriptionAudit.created_at >= lo, SubscriptionAudit.created_at < hi)).all()
     churned = {a.tenant_id for a in audits if a.new_status in CHURN_STATUSES and a.old_status in PAYING}
     new_paying = {a.tenant_id for a in audits if a.new_status == "active" and a.old_status not in PAYING}

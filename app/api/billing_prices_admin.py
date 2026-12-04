@@ -217,6 +217,7 @@ def list_subscriptions():
         'plan_code': plan.code, 'plan_name': plan.name, 'plan_price_id': price.id,
         'amount': str(price.amount), 'currency': price.currency, 'billing_interval': price.billing_interval,
         'price_version': price.version, 'status': sub.status, 'provider': sub.provider,
+        'product_code': sub.product_code,
         'current_period_start': _iso(sub.current_period_start), 'current_period_end': _iso(sub.current_period_end),
         'canceled_at': _iso(sub.canceled_at), 'created_at': _iso(sub.created_at),
     } for sub, tenant, price, plan in rows]), 200

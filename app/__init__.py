@@ -376,6 +376,11 @@ def create_app(config_override=None):
     app.register_blueprint(website_bp, url_prefix='/api/v1')
     from app.api.public_site import bp as public_site_bp
     app.register_blueprint(public_site_bp)
+    # AGENDA-CORE-01: EasiAcc Suite (selector de apps y terminología)
+    from app.api.suite import bp as suite_bp
+    app.register_blueprint(suite_bp, url_prefix='/api/v1')
+    from app.cli_suite import register_suite_cli
+    register_suite_cli(app)
     from app.cli_website import register_website_cli
     register_website_cli(app)
     # ==============================================
