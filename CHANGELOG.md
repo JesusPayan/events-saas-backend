@@ -4,7 +4,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Sin publicar]
+## [1.7.0] — 2026-12-03
+
+Sprint S5 del roadmap competitivo (COMP-00). Migraciones aditivas `c16000000001`, `c17000000001` y `c18000000001`
+(ver `docs/operations/MIGRATION-v1.7.0.md`). Compatible con el frontend v1.7.0. Los cobros en línea (PAY-01) quedan
+**apagados** hasta la revisión legal.
 
 ### Agregado
 - **Plantillas de contrato** (CTR-01, S5): cláusulas reutilizables por empresa con variables de una lista cerrada
