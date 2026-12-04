@@ -13,6 +13,49 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   terminología configurable de Agenda por empresa (`GET|PUT /suite/terminology/agenda`, lista cerrada, presets por
   giro, auditado), permisos `agenda.*` en las plantillas de rol y comando `flask suite sync-roles`.
   Bandera `suite.agenda` **apagada**. Documentación en `docs/agenda/` y `docs/adr/`.
+- **Sucursales, horarios y recursos de Agenda** (AGENDA-CORE-02, Sprint 2): sucursales como entidad Core
+  (`branches`: dirección, contacto, coordenadas, zona IANA —por defecto la de la empresa— y `slug` único por empresa),
+  horario semanal en hora local con varios intervalos por día (`PUT /agenda/branches/{id}/schedule`), días especiales
+  cerrados u horario especial (`/agenda/branches/{id}/exceptions`), horario efectivo por día
+  (`GET /agenda/branches/{id}/hours`, base del motor de disponibilidad) y recursos por sucursal con capacidad
+  (`/agenda/resources`). Desactivar en lugar de borrar; todo auditado (`agenda.branch.*`, `agenda.resource.*`); acceso
+  con `require_app('agenda')` y permisos `agenda.read`, `agenda.branches.manage`, `agenda.resources.manage`. Límite de
+  sucursales activas por plan con el derecho `agenda.branches` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
+  Ver `docs/agenda/AGENDA-CORE-02.md`.
+- **Servicios y profesionales de Agenda** (AGENDA-CATALOG-01, Sprint 3): categorías opcionales, servicios con duración,
+  tiempos de preparación y limpieza, precio y moneda, capacidad por cita, anticipo (sin anticipo, fijo o porcentaje,
+  calculado en el servidor), hasta 20 variantes, sucursales donde se ofrecen y recursos requeridos por tipo
+  (`/agenda/service-categories`, `/agenda/services`). Profesionales con cuenta de EasiAcc opcional, color, servicios con
+  precio y duración especiales, sucursales, horario semanal por sucursal sin traslapes entre sucursales, ausencias y
+  disponibilidad efectiva por día (`/agenda/professionals`, `/{id}/schedule`, `/{id}/time-off`, `/{id}/hours`; aún sin
+  citas). Desactivar en lugar de borrar; todo auditado (`agenda.category.*`, `agenda.service.*`,
+  `agenda.professional.*`); permisos `agenda.services.manage` y `agenda.professionals.manage`. Límite de profesionales
+  activos por plan con el derecho `agenda.professionals` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
+  Ver `docs/agenda/AGENDA-CATALOG-01.md`.
+- **Motor de disponibilidad de Agenda** (AGENDA-BOOKING-01, Sprint 4; portado de agenda-saas y extendido):
+  `GET /agenda/availability` calcula los espacios libres por día y servicio: horario efectivo de la sucursal ∩ horario
+  del profesional − ausencias − citas que ocupan agenda (con preparación y limpieza, en cualquier sucursal) − apartados
+  vigentes, con los recursos que requiere el servicio (cantidad y capacidad), variantes, duración y precio especiales,
+  sesiones grupales y motivo por día sin espacios. Horas locales en la zona IANA de la sucursal (incluye cambio de
+  horario), respuesta en UTC. Reglas de reserva por empresa (`GET|PUT /agenda/settings/booking`: intervalo,
+  anticipación mínima, días máximos; auditado). Solo consulta: crear citas llega en S5.
+  Ver `docs/agenda/AGENDA-BOOKING-01.md`.
+- **Reserva de citas de Agenda** (AGENDA-BOOKING-02, Sprint 5): `POST /agenda/appointments` reserva en una
+  transacción `READ COMMITTED` que bloquea profesionales y recursos (`FOR UPDATE`, orden por id) y recalcula con el
+  motor de disponibilidad (`409 slot_unavailable`); «cualquier profesional», recursos asignados, sesiones grupales,
+  cliente existente o nuevo, `Idempotency-Key`. Precio, duración y anticipo congelados; apartados `pending_payment`
+  con vencimiento y `flask agenda expire-holds`; máquina de estados con historial (`/{id}/status`), cancelación con
+  motivo (`/{id}/cancel`), reprogramación conservando el precio (`/{id}/reschedule`), lista y detalle de citas y
+  búsqueda de clientes (`GET /agenda/clients`). Prueba de concurrencia contra MySQL sin doble reserva.
+  Ver `docs/agenda/AGENDA-BOOKING-02.md`.
+- Migración aditiva `c23000000001`: columnas `notes` y `cancel_reason` en `agenda_appointments`, tablas
+  `agenda_appointment_items` y `agenda_appointment_history`.
+- Migración aditiva `c22000000001`: tablas `agenda_booking_settings`, `agenda_appointments` y
+  `agenda_appointment_resources` (las citas solo se leen en S4).
+- Migración aditiva `c21000000001`: tablas `agenda_service_categories`, `agenda_services`, `agenda_service_variants`,
+  `agenda_service_branches`, `agenda_service_resources`, `agenda_professionals`, `agenda_professional_services`,
+  `agenda_professional_branches`, `agenda_professional_schedules` y `agenda_professional_time_off`.
+- Migración aditiva `c20000000001`: tablas `branches`, `branch_schedules`, `schedule_exceptions` y `agenda_resources`.
 - Migración aditiva `c19000000001`: `product_code` en `billing_plans` y `tenant_subscriptions` (`events` por
   defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.
 

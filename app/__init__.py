@@ -379,6 +379,14 @@ def create_app(config_override=None):
     # AGENDA-CORE-01: EasiAcc Suite (selector de apps y terminología)
     from app.api.suite import bp as suite_bp
     app.register_blueprint(suite_bp, url_prefix='/api/v1')
+    from app.api.agenda_branches import bp as agenda_branches_bp  # AGENDA-CORE-02
+    app.register_blueprint(agenda_branches_bp, url_prefix='/api/v1')
+    from app.api.agenda_catalog import bp as agenda_catalog_bp  # AGENDA-CATALOG-01
+    app.register_blueprint(agenda_catalog_bp, url_prefix='/api/v1')
+    from app.api.agenda_availability import bp as agenda_availability_bp  # AGENDA-BOOKING-01
+    app.register_blueprint(agenda_availability_bp, url_prefix='/api/v1')
+    from app.api.agenda_appointments import bp as agenda_appointments_bp  # AGENDA-BOOKING-02
+    app.register_blueprint(agenda_appointments_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli
