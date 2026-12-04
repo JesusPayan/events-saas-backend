@@ -32,6 +32,16 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   `agenda.professional.*`); permisos `agenda.services.manage` y `agenda.professionals.manage`. Límite de profesionales
   activos por plan con el derecho `agenda.professionals` (solo con `BILLING_ENFORCE_ENTITLEMENTS`).
   Ver `docs/agenda/AGENDA-CATALOG-01.md`.
+- **Motor de disponibilidad de Agenda** (AGENDA-BOOKING-01, Sprint 4; portado de agenda-saas y extendido):
+  `GET /agenda/availability` calcula los espacios libres por día y servicio: horario efectivo de la sucursal ∩ horario
+  del profesional − ausencias − citas que ocupan agenda (con preparación y limpieza, en cualquier sucursal) − apartados
+  vigentes, con los recursos que requiere el servicio (cantidad y capacidad), variantes, duración y precio especiales,
+  sesiones grupales y motivo por día sin espacios. Horas locales en la zona IANA de la sucursal (incluye cambio de
+  horario), respuesta en UTC. Reglas de reserva por empresa (`GET|PUT /agenda/settings/booking`: intervalo,
+  anticipación mínima, días máximos; auditado). Solo consulta: crear citas llega en S5.
+  Ver `docs/agenda/AGENDA-BOOKING-01.md`.
+- Migración aditiva `c22000000001`: tablas `agenda_booking_settings`, `agenda_appointments` y
+  `agenda_appointment_resources` (las citas solo se leen en S4).
 - Migración aditiva `c21000000001`: tablas `agenda_service_categories`, `agenda_services`, `agenda_service_variants`,
   `agenda_service_branches`, `agenda_service_resources`, `agenda_professionals`, `agenda_professional_services`,
   `agenda_professional_branches`, `agenda_professional_schedules` y `agenda_professional_time_off`.

@@ -1874,6 +1874,162 @@
             }
           }
         }
+      },
+      "AgendaBookingSettings": {
+        "type": "object",
+        "properties": {
+          "slot_interval_minutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 120,
+            "multipleOf": 5,
+            "default": 15
+          },
+          "min_advance_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 43200,
+            "default": 60
+          },
+          "max_advance_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 60
+          }
+        }
+      },
+      "AgendaAvailability": {
+        "type": "object",
+        "properties": {
+          "branch_id": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "service_id": {
+            "type": "integer"
+          },
+          "variant_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "MXN",
+              "USD"
+            ]
+          },
+          "slot_interval_minutes": {
+            "type": "integer"
+          },
+          "buffer_before_minutes": {
+            "type": "integer"
+          },
+          "buffer_after_minutes": {
+            "type": "integer"
+          },
+          "apply_policy": {
+            "type": "boolean"
+          },
+          "online_only": {
+            "type": "boolean"
+          },
+          "eligible_professionals": {
+            "type": "integer"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "Fecha local de la sucursal"
+                },
+                "weekday": {
+                  "type": "integer"
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Solo si no hay espacios: weekly_closed, exception_closed, branch_inactive, no_eligible_professionals, no_professionals_working, outside_booking_window, fully_booked o resources_unavailable"
+                },
+                "slots": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "start_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "UTC"
+                      },
+                      "start_local": {
+                        "type": "string",
+                        "example": "10:00"
+                      },
+                      "professionals": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "display_name": {
+                              "type": "string"
+                            },
+                            "color": {
+                              "type": "string"
+                            },
+                            "duration_minutes": {
+                              "type": "integer"
+                            },
+                            "end_at": {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "UTC"
+                            },
+                            "end_local": {
+                              "type": "string",
+                              "example": "10:30"
+                            },
+                            "price": {
+                              "type": "string",
+                              "example": "250.00",
+                              "description": "Decimal con 2 decimales"
+                            },
+                            "deposit_amount": {
+                              "type": "string",
+                              "example": "250.00",
+                              "description": "Decimal con 2 decimales"
+                            },
+                            "spots_left": {
+                              "type": "integer",
+                              "description": "Lugares restantes (servicios grupales)"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -10944,6 +11100,225 @@
             "description": ""
           }
         ]
+      }
+    },
+    "/api/v1/agenda/availability": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Espacios disponibles",
+        "description": "Motor de disponibilidad: horario efectivo de la sucursal ∩ horario del profesional − ausencias − citas que ocupan agenda (con preparación y limpieza) − apartados vigentes, con los recursos que requiere el servicio y las reglas de reserva de la empresa. Horas locales en la zona IANA de la sucursal; `start_at`/`end_at` en UTC. Solo consulta: no aparta horarios. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`branch_id_required`, `service_id_required`, `invalid_id`, `invalid_days`, `invalid_boolean`, `invalid_date`"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`, `variant_not_found`, `professional_not_found`"
+          },
+          "409": {
+            "description": "`service_inactive`, `service_not_offered_in_branch`, `service_not_bookable_online`, `variant_inactive`, `professional_not_eligible`"
+          },
+          "200": {
+            "description": "Espacios por día",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAvailability"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "variant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Si se omite, cualquier profesional elegible"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local (por defecto hoy en la sucursal)"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1 a 14 (por defecto 1)"
+          },
+          {
+            "name": "apply_policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Anticipación mínima y días máximos (por defecto true; nunca ofrece horas pasadas)"
+          },
+          {
+            "name": "online_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Solo servicio y profesionales con reserva en línea"
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/settings/booking": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reglas de reserva",
+        "description": "Intervalo de casillas, anticipación mínima y días máximos (valores por defecto si no se han configurado). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Reglas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaBookingSettings"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "put": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Guardar reglas de reserva",
+        "description": "Cambio parcial. Permiso `agenda.settings.manage`. Auditado (`agenda.booking_settings.updated`).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "Validación (`error` con `field` cuando aplica)"
+          },
+          "200": {
+            "description": "Reglas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaBookingSettings"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "slot_interval_minutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 120,
+                    "multipleOf": 5,
+                    "default": 15
+                  },
+                  "min_advance_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 43200,
+                    "default": 60
+                  },
+                  "max_advance_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 60
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
