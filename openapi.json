@@ -2030,6 +2030,212 @@
             }
           }
         }
+      },
+      "AgendaAppointment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "branch_id": {
+            "type": "integer"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_confirmation",
+              "pending_payment",
+              "confirmed",
+              "checked_in",
+              "in_progress",
+              "completed",
+              "canceled",
+              "no_show",
+              "expired"
+            ]
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_local": {
+            "type": "string",
+            "format": "date"
+          },
+          "start_local": {
+            "type": "string"
+          },
+          "end_local": {
+            "type": "string"
+          },
+          "professional": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "display_name": {
+                "type": "string"
+              },
+              "color": {
+                "type": "string"
+              }
+            }
+          },
+          "client": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "service_id": {
+            "type": "integer"
+          },
+          "variant_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "variant_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "deposit_amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "hold_expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "hold_expired": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Solo en detalle"
+          },
+          "cancel_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Solo en detalle"
+          },
+          "allowed_transitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Solo en detalle"
+          },
+          "can_reschedule": {
+            "type": "boolean",
+            "description": "Solo en detalle"
+          },
+          "resources": {
+            "type": "array",
+            "description": "Solo en detalle",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "resource_type": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "event": {
+                  "type": "string",
+                  "enum": [
+                    "created",
+                    "status_changed",
+                    "rescheduled"
+                  ]
+                },
+                "from_status": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "to_status": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "details": {
+                  "type": "object",
+                  "nullable": true
+                },
+                "changed_by": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Nulo = sistema"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            "description": "Solo en detalle"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "parameters": {
@@ -11319,6 +11525,603 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/agenda/appointments": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Citas",
+        "description": "Por rango de fechas locales (zona de la sucursal si se filtra por sucursal; si no, la de la empresa), máximo 62 días; hasta 500. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_date_range`, `date_range_too_long`, `invalid_status`, `invalid_id`"
+          },
+          "404": {
+            "description": "`branch_not_found`"
+          },
+          "200": {
+            "description": "Citas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaAppointment"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local (por defecto hoy)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local (por defecto +6 días)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Uno o varios separados por coma"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reservar cita",
+        "description": "Transacción `READ COMMITTED` que bloquea profesionales y recursos (orden de id) y recalcula con el motor de disponibilidad; precio, duración y anticipo quedan congelados. Acepta `Idempotency-Key`. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "Validación: `start_at_required`, `invalid_start_at`, `client_required`, `client_contact_required`, `invalid_status`, `hold_requires_pending_payment`, `invalid_number`, …"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`, `client_not_found`, …"
+          },
+          "409": {
+            "description": "`slot_unavailable`, `booking_busy_retry`, `idempotency_key_conflict`, `idempotency_retry_required`, errores del motor (`service_inactive`, …)"
+          },
+          "400": {
+            "description": "`invalid_idempotency_key`"
+          },
+          "201": {
+            "description": "Cita creada (detalle)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id",
+                  "start_at"
+                ],
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer",
+                    "description": "Si se omite, el primer profesional libre"
+                  },
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Con zona (p. ej. `2030-01-07T17:00:00Z`); debe ser un `start_at` que ofrezca `/agenda/availability`"
+                  },
+                  "client_id": {
+                    "type": "integer",
+                    "description": "Cliente activo de la empresa (o `client`)"
+                  },
+                  "client": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "first_name"
+                    ],
+                    "properties": {
+                      "first_name": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "last_name": {
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Cliente nuevo (teléfono o correo obligatorio)"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "pending_confirmation",
+                      "pending_payment"
+                    ],
+                    "default": "confirmed"
+                  },
+                  "hold_minutes": {
+                    "type": "integer",
+                    "minimum": 5,
+                    "maximum": 1440,
+                    "default": 30,
+                    "description": "Solo con `pending_payment`"
+                  },
+                  "apply_policy": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Aplicar anticipación mínima y días máximos"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Detalle de cita",
+        "description": "Incluye recursos, historial, transiciones permitidas. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/status": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cambiar estado",
+        "description": "Transiciones: pending_confirmation→confirmed; pending_payment→confirmed; confirmed→checked_in|in_progress|completed|no_show; checked_in→in_progress|completed; in_progress→completed. `completed` y `no_show` solo después del inicio. Para cancelar usa `/cancel`. Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "409": {
+            "description": "`invalid_transition` (con `from` y `to`), `too_early`, `hold_expired`"
+          },
+          "422": {
+            "description": "`use_cancel_endpoint`, `invalid_fields`"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/cancel": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cancelar cita",
+        "description": "Motivo obligatorio (3 a 300 caracteres); libera el horario y los recursos. Permiso `agenda.cancel`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "409": {
+            "description": "`invalid_transition`, `hold_expired`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_fields`"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/reschedule": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reprogramar cita",
+        "description": "Mismo bloqueo y recálculo que reservar, ignorando la propia cita. Conserva precio y anticipo; la duración se recalcula. Solo en `pending_confirmation`, `pending_payment` o `confirmed`. Permiso `agenda.reschedule`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "409": {
+            "description": "`slot_unavailable`, `invalid_transition`, `hold_expired`, `booking_busy_retry`"
+          },
+          "422": {
+            "description": "Validación"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "start_at"
+                ],
+                "properties": {
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "apply_policy": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/clients": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Buscar clientes",
+        "description": "Clientes activos de la empresa (nombre, teléfono o correo); hasta 20. Permiso `agenda.customers.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Clientes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "email": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Texto a buscar"
+          }
+        ]
       }
     }
   }

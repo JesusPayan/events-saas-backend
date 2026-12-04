@@ -4,8 +4,9 @@
   se obtiene con la zona IANA de la sucursal.
 - ``occupied_from`` = inicio − preparación; ``occupied_until`` = fin + limpieza. El motor de disponibilidad compara
   siempre contra la ocupación, no contra la hora de la cita.
-- En S4 el motor solo **lee** estas tablas; la creación transaccional de citas, el historial de estados y los precios
-  congelados llegan en S5 (AGENDA-BOOKING-02).
+- AGENDA-BOOKING-02 (S5): las citas se crean en una transacción que bloquea profesional y recursos; el precio y el
+  anticipo quedan **congelados** en ``agenda_appointment_items``; cada cambio queda en
+  ``agenda_appointment_history`` (quién, cuándo, de qué estado a cuál y por qué).
 """
 from datetime import datetime, timezone
 
@@ -64,6 +65,8 @@ class AgendaAppointment(db.Model):
     occupied_until = db.Column(db.DateTime, nullable=False)
     hold_expires_at = db.Column(db.DateTime, nullable=True)
     source = db.Column(db.String(20), nullable=False, default="panel", server_default="panel")
+    notes = db.Column(db.String(1000), nullable=True)
+    cancel_reason = db.Column(db.String(300), nullable=True)
     created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
@@ -93,4 +96,46 @@ class AgendaAppointmentResource(db.Model):
 
     __table_args__ = (
         Index("ix_agenda_appointment_resources_occupied", "resource_id", "occupied_from", "occupied_until"),
+    )
+
+
+class AgendaAppointmentItem(db.Model):
+    """Servicio de una cita con precio, duración y anticipo **congelados** al reservar."""
+    __tablename__ = "agenda_appointment_items"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    appointment_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointments.id", ondelete="CASCADE"),
+                               nullable=False, index=True)
+    service_id = db.Column(db.BigInteger, db.ForeignKey("agenda_services.id"), nullable=False)
+    variant_id = db.Column(db.BigInteger, db.ForeignKey("agenda_service_variants.id", ondelete="SET NULL"),
+                           nullable=True)
+    service_name = db.Column(db.String(120), nullable=False)
+    variant_name = db.Column(db.String(80), nullable=True)
+    duration_minutes = db.Column(db.Integer, nullable=False)
+    price = db.Column(db.Numeric(12, 2), nullable=False)
+    deposit_amount = db.Column(db.Numeric(12, 2), nullable=False, default=0, server_default="0")
+    currency = db.Column(db.String(3), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+
+class AgendaAppointmentHistory(db.Model):
+    """Historial de una cita: creación, cambios de estado y reprogramaciones (``changed_by`` nulo = sistema)."""
+    __tablename__ = "agenda_appointment_history"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    appointment_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointments.id", ondelete="CASCADE"),
+                               nullable=False)
+    event = db.Column(db.String(20), nullable=False)
+    from_status = db.Column(db.String(30), nullable=True)
+    to_status = db.Column(db.String(30), nullable=False)
+    reason = db.Column(db.String(300), nullable=True)
+    details = db.Column(db.JSON, nullable=True)
+    changed_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    __table_args__ = (
+        CheckConstraint("event IN ('created','status_changed','rescheduled')", name="ck_agenda_history_event"),
+        Index("ix_agenda_appointment_history_appt", "appointment_id", "created_at"),
     )
