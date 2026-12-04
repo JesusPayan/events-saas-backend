@@ -1,4 +1,4 @@
-"""AGENDA-CORE-01: tareas de operación de EasiAcc Suite."""
+"""AGENDA-CORE-01: tareas de operación de EasiAcc Suite. AGENDA-BOOKING-02: tareas de EasiAcc Agenda (cron)."""
 import click
 from flask.cli import AppGroup
 
@@ -13,3 +13,13 @@ def register_suite_cli(app):
         click.echo(f"Roles revisados: {sync_existing_roles()}")
 
     app.cli.add_command(group)
+
+    agenda = AppGroup("agenda", help="Tareas de EasiAcc Agenda (cron).")
+
+    @agenda.command("expire-holds")
+    def expire_holds():
+        """Marca como vencidos los apartados de pago cuyo plazo terminó (idempotente; cron cada minuto)."""
+        from app.services.agenda_booking_service import expire_holds as run
+        click.echo(f"Apartados vencidos: {run()}")
+
+    app.cli.add_command(agenda)

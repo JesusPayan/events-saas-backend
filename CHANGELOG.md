@@ -40,6 +40,16 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   horario), respuesta en UTC. Reglas de reserva por empresa (`GET|PUT /agenda/settings/booking`: intervalo,
   anticipación mínima, días máximos; auditado). Solo consulta: crear citas llega en S5.
   Ver `docs/agenda/AGENDA-BOOKING-01.md`.
+- **Reserva de citas de Agenda** (AGENDA-BOOKING-02, Sprint 5): `POST /agenda/appointments` reserva en una
+  transacción `READ COMMITTED` que bloquea profesionales y recursos (`FOR UPDATE`, orden por id) y recalcula con el
+  motor de disponibilidad (`409 slot_unavailable`); «cualquier profesional», recursos asignados, sesiones grupales,
+  cliente existente o nuevo, `Idempotency-Key`. Precio, duración y anticipo congelados; apartados `pending_payment`
+  con vencimiento y `flask agenda expire-holds`; máquina de estados con historial (`/{id}/status`), cancelación con
+  motivo (`/{id}/cancel`), reprogramación conservando el precio (`/{id}/reschedule`), lista y detalle de citas y
+  búsqueda de clientes (`GET /agenda/clients`). Prueba de concurrencia contra MySQL sin doble reserva.
+  Ver `docs/agenda/AGENDA-BOOKING-02.md`.
+- Migración aditiva `c23000000001`: columnas `notes` y `cancel_reason` en `agenda_appointments`, tablas
+  `agenda_appointment_items` y `agenda_appointment_history`.
 - Migración aditiva `c22000000001`: tablas `agenda_booking_settings`, `agenda_appointments` y
   `agenda_appointment_resources` (las citas solo se leen en S4).
 - Migración aditiva `c21000000001`: tablas `agenda_service_categories`, `agenda_services`, `agenda_service_variants`,

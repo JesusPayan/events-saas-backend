@@ -118,7 +118,9 @@ class Offer:
     busy: list = field(default_factory=list)  # [(desde, hasta, service_id, start_at, end_at)]
 
 
-def _active_appointments(query, now):
+def _active_appointments(query, now, exclude_appointment_id=None):
+    if exclude_appointment_id is not None:
+        query = query.where(AgendaAppointment.id != exclude_appointment_id)
     return query.where(
         AgendaAppointment.status.in_(BLOCKING_STATUSES),
         or_(AgendaAppointment.status != "pending_payment", AgendaAppointment.hold_expires_at.is_(None),
@@ -198,8 +200,13 @@ def _int_param(value, field, *, required=False):
 
 
 def availability(tenant_id, *, branch_id, service_id, variant_id=None, professional_id=None, date_from=None,
-                 days=1, apply_policy=True, online_only=False, now=None):
-    """Espacios libres por día. ``now`` (UTC) solo se inyecta en pruebas."""
+                 days=1, apply_policy=True, online_only=False, now=None, exclude_appointment_id=None,
+                 _context=None):
+    """Espacios libres por día. ``now`` (UTC) solo se inyecta en pruebas.
+
+    ``exclude_appointment_id`` ignora la ocupación de una cita (reprogramación). ``_context`` (dict) recibe los datos
+    internos que necesita la reserva (servicio, variante, recursos) para no volver a consultarlos.
+    """
     branch_id = _int_param(branch_id, "branch_id", required=True)
     service_id = _int_param(service_id, "service_id", required=True)
     variant_id = _int_param(variant_id, "variant_id")
@@ -247,12 +254,16 @@ def availability(tenant_id, *, branch_id, service_id, variant_id=None, professio
             AgendaAppointment.tenant_id == tenant_id,
             AgendaAppointment.professional_id.in_([o.professional.id for o in offers]),
             AgendaAppointment.occupied_from < range_end + margin,
-            AgendaAppointment.occupied_until > range_start - margin), now)).all()
+            AgendaAppointment.occupied_until > range_start - margin), now, exclude_appointment_id)).all()
         by_pro = {o.professional.id: o for o in offers}
         for pro_id, occ_from, occ_until, svc_id, start_at, end_at in rows:
             by_pro[pro_id].busy.append((occ_from, occ_until, svc_id, start_at, end_at))
 
-    units, resource_busy = _resources(tenant_id, branch.id, service, range_start - margin, range_end + margin, now)
+    units, resource_busy = _resources(tenant_id, branch.id, service, range_start - margin, range_end + margin, now,
+                                      exclude_appointment_id)
+    if _context is not None:
+        _context.update(branch=branch, service=service, variant=variant, units=units, resource_busy=resource_busy,
+                        offers={o.professional.id: o for o in offers}, now=now)
 
     result = []
     for day in day_list:
@@ -326,7 +337,7 @@ def _session(offer, service, start, end, occ_from, occ_until):
     return taken, conflict
 
 
-def _resources(tenant_id, branch_id, service, frm, to, now):
+def _resources(tenant_id, branch_id, service, frm, to, now, exclude_appointment_id=None):
     """Recursos activos de la sucursal por tipo requerido y su ocupación en la ventana."""
     needs = {r.resource_type: r.quantity for r in db.session.scalars(select(AgendaServiceResource).where(
         AgendaServiceResource.service_id == service.id))}
@@ -345,19 +356,27 @@ def _resources(tenant_id, branch_id, service, frm, to, now):
             AgendaAppointmentResource.tenant_id == tenant_id,
             AgendaAppointmentResource.resource_id.in_([r.id for r in rows]),
             AgendaAppointmentResource.occupied_from < to, AgendaAppointmentResource.occupied_until > frm)
-        for resource_id, b_from, b_until in db.session.execute(_active_appointments(query, now)).all():
+        rows = db.session.execute(_active_appointments(query, now, exclude_appointment_id)).all()
+        for resource_id, b_from, b_until in rows:
             busy.setdefault(resource_id, []).append((b_from, b_until))
     return units, busy
 
 
-def _resources_free(units, busy, occ_from, occ_until):
+def assign_resources(units, busy, occ_from, occ_until):
+    """Recursos a apartar (menor id con lugar) por cada tipo requerido, o ``None`` si falta alguno."""
+    chosen = []
     for need in units.values():
-        free = sum(1 for resource_id, capacity in need["resources"]
-                   if sum(1 for b_from, b_until in busy.get(resource_id, [])
-                          if occ_from < b_until and b_from < occ_until) < capacity)
-        if free < need["quantity"]:
-            return False
-    return True
+        free = [resource_id for resource_id, capacity in sorted(need["resources"])
+                if sum(1 for b_from, b_until in busy.get(resource_id, [])
+                       if occ_from < b_until and b_from < occ_until) < capacity]
+        if len(free) < need["quantity"]:
+            return None
+        chosen.extend(free[:need["quantity"]])
+    return chosen
+
+
+def _resources_free(units, busy, occ_from, occ_until):
+    return assign_resources(units, busy, occ_from, occ_until) is not None
 
 
 def _iso(value):

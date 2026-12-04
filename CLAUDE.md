@@ -37,7 +37,7 @@ app/
   api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
   services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
   models/                modelos SQLAlchemy por dominio
-migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 (head)
+migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 → c23000000001 (head)
 scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
 tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
 docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
@@ -97,6 +97,9 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   Motor de disponibilidad (AGENDA-BOOKING-01) en `agenda_availability_service`: único para panel y portal; trabaja en
   UTC con la zona de la sucursal; ocupación = `occupied_from/until` de citas en `BLOCKING_STATUSES` (apartados
   `pending_payment` solo si `hold_expires_at` no venció) + recursos con capacidad. No lo dupliques en otro lado.
+  Reservas (AGENDA-BOOKING-02) en `agenda_booking_service`: `begin_read_committed()` antes de cualquier lectura,
+  bloqueo `FOR UPDATE` en orden cita → profesionales → recursos (por id) y recálculo con el mismo motor; precio
+  congelado en `agenda_appointment_items`; cambios de estado solo por `TRANSITIONS` y siempre con historial.
 - **Políticas decididas** (`docs/project/LAUNCH-FINDINGS-v1.4.0.md`): un reembolso o contracargo de suscripción no
   revoca el periodo pagado; solo MXN/USD, totales por moneda y sin tipo de cambio.
 
@@ -114,7 +117,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **671 passed** (con AGENDA-BOOKING-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **696 passed** (con AGENDA-BOOKING-02). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
