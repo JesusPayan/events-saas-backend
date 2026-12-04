@@ -2236,6 +2236,56 @@
             "format": "date-time"
           }
         }
+      },
+      "AgendaCalendarBlock": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "branch_id": {
+            "type": "integer"
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "resource_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC"
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_local": {
+            "type": "string",
+            "format": "date"
+          },
+          "start_local": {
+            "type": "string"
+          },
+          "end_local": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_by": {
+            "type": "integer",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "parameters": {
@@ -12122,6 +12172,529 @@
             "description": "Texto a buscar"
           }
         ]
+      }
+    },
+    "/api/v1/agenda/calendar": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Calendario de sucursal",
+        "description": "Citas (sin canceladas ni vencidas salvo `include_canceled`), recursos de cada cita, bloqueos, profesionales y recursos de la sucursal y, en rangos de hasta 14 días, el horario efectivo de la sucursal y de cada profesional. Máximo 42 días. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`"
+          },
+          "422": {
+            "description": "`branch_id_required`, `invalid_date_range`, `date_range_too_long`, `invalid_boolean`"
+          },
+          "200": {
+            "description": "Calendario",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "branch_id": {
+                      "type": "integer"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "slot_interval_minutes": {
+                      "type": "integer"
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "professionals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "display_name": {
+                            "type": "string"
+                          },
+                          "color": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "resources": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "resource_type": {
+                            "type": "string"
+                          },
+                          "capacity": {
+                            "type": "integer"
+                          },
+                          "status": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "appointments": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/AgendaAppointment"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "resource_ids": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer"
+                                }
+                              },
+                              "can_move": {
+                                "type": "boolean",
+                                "description": "Se puede reprogramar (arrastrar)"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "blocks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaCalendarBlock"
+                      }
+                    },
+                    "hours": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Solo en rangos de hasta 14 días",
+                      "properties": {
+                        "branch": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "opens_at": {
+                                  "type": "string"
+                                },
+                                "closes_at": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "description": "Fecha local → intervalos en hora local"
+                        },
+                        "professionals": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "opens_at": {
+                                    "type": "string"
+                                  },
+                                  "closes_at": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            },
+                            "description": "Fecha local → intervalos en hora local"
+                          },
+                          "description": "id del profesional activo → horario"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local (por defecto hoy)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local (por defecto = from)"
+          },
+          {
+            "name": "include_canceled",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": ""
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/blocks": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Bloqueos de agenda",
+        "description": "Bloqueos vigentes de la sucursal por rango de fechas locales (máximo 62 días). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`"
+          },
+          "422": {
+            "description": "Validación de fechas"
+          },
+          "200": {
+            "description": "Bloqueos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaCalendarBlock"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": ""
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": ""
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Bloquear agenda",
+        "description": "Bloquea la agenda de un profesional o un recurso completo (hasta 31 días). Bloquea la fila con `FOR UPDATE` y se rechaza si se empalma con citas que ocupan agenda. El motor de disponibilidad lo trata como una cita. Auditado (`agenda.block.created`). Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`, `resource_not_found`"
+          },
+          "409": {
+            "description": "`block_overlaps_appointments` (con `appointment_ids`), `booking_busy_retry`"
+          },
+          "422": {
+            "description": "`block_target_required`, `invalid_datetime`, `invalid_date_range`, `block_too_long`, `branch_not_assigned`, `invalid_fields`"
+          },
+          "201": {
+            "description": "Bloqueo creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCalendarBlock"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "starts_at",
+                  "ends_at"
+                ],
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer",
+                    "description": "Uno de `professional_id` o `resource_id`"
+                  },
+                  "resource_id": {
+                    "type": "integer"
+                  },
+                  "starts_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Con zona, sin segundos"
+                  },
+                  "ends_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/blocks/{block_id}": {
+      "parameters": [
+        {
+          "name": "block_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "delete": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Quitar bloqueo",
+        "description": "Lo retira (no se borra: `deleted_at`). Auditado (`agenda.block.deleted`). Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`block_not_found`"
+          },
+          "204": {
+            "description": "Retirado"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/appointments/walk-in": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Registrar walk-in",
+        "description": "Cliente que llega sin cita: empieza ahora (al minuto, sin alinearse al intervalo) con las mismas reglas de ocupación, bloqueos y recursos que una reserva y la misma transacción con bloqueo. Cliente opcional; `source` = `walk_in`. Acepta `Idempotency-Key`. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "409": {
+            "description": "`slot_unavailable` (fuera de horario, ocupado o bloqueado), `booking_busy_retry`, errores de idempotencia"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`, `client_not_found`"
+          },
+          "422": {
+            "description": "`invalid_status`, `invalid_fields`, validación del cliente"
+          },
+          "400": {
+            "description": "`invalid_idempotency_key`"
+          },
+          "201": {
+            "description": "Cita creada (detalle)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id"
+                ],
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer",
+                    "description": "Si se omite, el primero libre"
+                  },
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "client": {
+                    "type": "object",
+                    "description": "Cliente nuevo (como en `POST /agenda/appointments`)"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "checked_in",
+                      "in_progress"
+                    ],
+                    "default": "checked_in"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }
