@@ -72,6 +72,9 @@ class AgendaAppointment(db.Model):
     # AGENDA-PUBLIC-01: SHA-256 del enlace privado que recibe el cliente para consultar, cancelar o reprogramar su cita
     # en el portal. Solo se guarda el hash; el enlace no se puede reconstruir desde la base.
     public_token_hash = db.Column(db.String(64), nullable=True, unique=True)
+    # AGENDA-PUBLIC-02: versión de aviso de privacidad y política aceptada al reservar en línea, y cuándo.
+    policy_version_id = db.Column(db.BigInteger, db.ForeignKey("agenda_policy_versions.id"), nullable=True)
+    consent_at = db.Column(db.DateTime, nullable=True)
     created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
@@ -215,6 +218,32 @@ class AgendaBookingPage(db.Model):
     welcome_text = db.Column(db.String(500), nullable=True)
     auto_confirm = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     show_prices = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
+    # AGENDA-PUBLIC-02: políticas del negocio (el negocio es el responsable de los datos de sus clientes).
+    privacy_url = db.Column(db.String(300), nullable=True)
+    privacy_text = db.Column(db.Text, nullable=True)
+    policy_text = db.Column(db.Text, nullable=True)
+    cancel_notice_minutes = db.Column(db.Integer, nullable=True)  # NULL = la anticipación mínima de reservas
+    max_online_reschedules = db.Column(db.SmallInteger, nullable=False, default=2, server_default="2")
     updated_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+
+class AgendaPolicyVersion(db.Model):
+    """AGENDA-PUBLIC-02: copia inmutable del aviso de privacidad y la política que aceptó un cliente.
+
+    Se crea una fila por combinación distinta (``content_hash`` = SHA-256 del contenido) y nunca se modifica ni se
+    borra: la cita guarda ``policy_version_id`` y ``consent_at`` como prueba de qué aceptó y cuándo."""
+    __tablename__ = "agenda_policy_versions"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    content_hash = db.Column(db.String(64), nullable=False)
+    privacy_url = db.Column(db.String(300), nullable=True)
+    privacy_text = db.Column(db.Text, nullable=True)
+    policy_text = db.Column(db.Text, nullable=True)
+    cancel_notice_minutes = db.Column(db.Integer, nullable=False)
+    max_online_reschedules = db.Column(db.SmallInteger, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    __table_args__ = (db.UniqueConstraint("tenant_id", "content_hash", name="uq_agenda_policy_versions_hash"),)

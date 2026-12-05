@@ -299,7 +299,7 @@ def test_public_and_panel_bookings_race_never_overbook(agenda_world, flask_app):
     w = agenda_world
     headers = w["headers"]
     slug = f"ci-{w['suffix']}"
-    r = requests.put(f"{w['base_url']}/agenda/booking-page", json={"slug": slug, "enabled": True}, headers=headers,
+    r = requests.put(f"{w['base_url']}/agenda/booking-page", json={"slug": slug, "enabled": True, "privacy_url": "https://ci.example/privacidad"}, headers=headers,
                      timeout=30)
     assert r.status_code == 200, r.text[:300]
     page = requests.get(f"{w['base_url']}/public/agenda/{slug}", timeout=30).json()
@@ -310,7 +310,7 @@ def test_public_and_panel_bookings_race_never_overbook(agenda_world, flask_app):
     items = [("public", {"branch_id": w["branch"], "service_id": w["service"], "start_at": start,
                          "client": {"first_name": f"Portal {i}", "phone": f"669{i:07d}",
                                     "email": f"portal{i}-{w['suffix']}@correo.mx"},
-                         "form_token": page["form_token"]}) for i in range(5)]
+                         "form_token": page["form_token"], "accept_terms": True}) for i in range(5)]
     items.append(("panel", {**_payload(w, "17:30", index=99), "start_at": start}))
     barrier = Barrier(len(items))
 

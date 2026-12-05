@@ -41,8 +41,11 @@ def anon(t, method, url, body=None, status=200, headers=None):
     return r.json
 
 
+PRIVACY = {"privacy_url": "https://barberia.example/privacidad"}
+
+
 def publish(t, w=None, **extra):
-    return call(t, "put", BP, {"slug": "barberia-centro", "enabled": True, **extra})
+    return call(t, "put", BP, {"slug": "barberia-centro", "enabled": True, **PRIVACY, **extra})
 
 
 def page(t, slug="barberia-centro", status=200):
@@ -52,7 +55,7 @@ def page(t, slug="barberia-centro", status=200):
 def reserve(t, w, hhmm="10:00", code=201, slug="barberia-centro", headers=None, **extra):
     token = page(t, slug)["form_token"]
     data = {"branch_id": w["branch"], "service_id": w["service"], "start_at": at(hhmm), "client": dict(VISITOR),
-            "form_token": token, **extra}
+            "form_token": token, "accept_terms": True, **extra}
     return anon(t, "post", f"{PUB}/{slug}/bookings", data, code, headers)
 
 
@@ -78,7 +81,8 @@ def test_page_defaults_update_and_audit(agenda):
     assert data["configured"] is False and data["enabled"] is False and data["show_prices"] is True
     assert data["url"].endswith("/reservar/" + data["slug"])
     saved = call(agenda, "put", BP, {"slug": "Barberia-Centro", "enabled": True, "headline": "Reserva tu corte",
-                                     "welcome_text": "Te esperamos", "auto_confirm": True, "show_prices": False})
+                                     "welcome_text": "Te esperamos", "auto_confirm": True, "show_prices": False,
+                                     **PRIVACY})
     assert saved["slug"] == "barberia-centro" and saved["enabled"] and saved["auto_confirm"]
     assert saved["show_prices"] is False and saved["url"].endswith("/reservar/barberia-centro")
     assert call(agenda, "get", BP)["headline"] == "Reserva tu corte"
@@ -246,7 +250,7 @@ def test_public_booking_validation_and_anti_bot(agenda):
     token = page(agenda, "otra-pagina")["form_token"]
     call(agenda, "put", BP, {"slug": "barberia-centro"})
     data = {"branch_id": w["branch"], "service_id": w["service"], "start_at": at("10:00"), "client": VISITOR,
-            "form_token": token}
+            "form_token": token, "accept_terms": True}
     assert anon(agenda, "post", f"{PUB}/barberia-centro/bookings", data, 400)["error"] == "form_expired"
     # Llenado demasiado rápido.
     agenda["client"].application.config["AGENDA_PUBLIC_MIN_FILL_SECONDS"] = 60
@@ -312,9 +316,8 @@ def test_manage_view_cancel_and_audit(agenda):
 
 def test_manage_closes_inside_min_advance(agenda):
     w = world(agenda)
-    publish(agenda)
+    publish(agenda, cancel_notice_minutes=43200)  # 30 días de aviso para cancelar en línea
     token = reserve(agenda, w)["manage_token"]
-    call(agenda, "put", "/api/v1/agenda/settings/booking", {"min_advance_minutes": 43200})  # 30 días
     view = manage(agenda, token)
     assert view["can_cancel"] is False and view["can_reschedule"] is False
     assert manage(agenda, token, "cancel", status=409)["error"] == "self_service_closed"

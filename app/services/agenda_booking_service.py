@@ -359,6 +359,9 @@ def serialize_appointment(a, *, detail=False, branches=None, now=None):
     if detail:
         data.update({
             "notes": a.notes, "cancel_reason": a.cancel_reason, "created_at": engine._iso(a.created_at),
+            # AGENDA-PUBLIC-02: qué política y aviso de privacidad aceptó el cliente al reservar en línea.
+            "consent": {"policy_version_id": a.policy_version_id, "accepted_at": engine._iso(a.consent_at)}
+            if a.policy_version_id else None,
             "allowed_transitions": allowed_transitions(a, now),
             "can_reschedule": a.status in RESCHEDULABLE and not _hold_expired(a, _now(now)),
             "resources": [{"id": r.id, "name": r.name, "resource_type": r.resource_type}

@@ -2,6 +2,7 @@
 
 Panel (con sesión, ``X-Tenant-ID``):
 - ``GET|PUT /agenda/booking-page`` y ``GET /agenda/booking-page/qr.<png|svg>``.
+- ``GET /agenda/policy-versions/<id>`` (AGENDA-PUBLIC-02): versión de política y aviso aceptada en una cita.
 
 Público (sin sesión; la empresa se resuelve solo por el slug):
 - ``GET /public/agenda/<slug>`` (+ ``/availability``) y ``POST /public/agenda/<slug>/bookings``.
@@ -89,6 +90,17 @@ def booking_page_qr(fmt):
         mimetype = "image/svg+xml"
     return Response(buf.getvalue(), mimetype=mimetype, headers={
         "Content-Disposition": f'attachment; filename="reservas-{page["slug"]}.{fmt}"', "Cache-Control": "no-store"})
+
+
+@bp.get("/agenda/policy-versions/<int:version_id>")
+@tenant_permission("agenda.read")
+@require_app("agenda")
+def get_policy_version(version_id):
+    """AGENDA-PUBLIC-02: texto exacto de la política y el aviso que aceptó un cliente (evidencia de consentimiento)."""
+    try:
+        return jsonify(portal.get_version(g.tenant_id, version_id)), 200
+    except BranchError as exc:
+        return _error(exc)
 
 
 # ---------------------------------------------------------------------------------------------- anti-bots

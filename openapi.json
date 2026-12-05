@@ -2245,6 +2245,20 @@
             "type": "integer",
             "nullable": true,
             "description": "AGENDA-CALENDAR-02: serie recurrente a la que pertenece"
+          },
+          "consent": {
+            "type": "object",
+            "nullable": true,
+            "description": "AGENDA-PUBLIC-02 (solo en el detalle): reserva en línea con consentimiento",
+            "properties": {
+              "policy_version_id": {
+                "type": "integer"
+              },
+              "accepted_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
           }
         }
       },
@@ -2426,6 +2440,44 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "privacy_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "AGENDA-PUBLIC-02: aviso de privacidad del negocio (https)"
+          },
+          "privacy_text": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 10000
+          },
+          "policy_text": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 3000,
+            "description": "Política de cancelación que acepta el cliente"
+          },
+          "cancel_notice_minutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 43200,
+            "description": "Aviso previo para cancelar o reprogramar en línea; null = anticipación mínima de reservas"
+          },
+          "max_online_reschedules": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5
+          },
+          "effective_cancel_notice_minutes": {
+            "type": "integer"
+          },
+          "min_advance_minutes": {
+            "type": "integer"
+          },
+          "has_privacy_notice": {
+            "type": "boolean"
           }
         }
       },
@@ -2474,6 +2526,34 @@
             "items": {
               "type": "object",
               "description": "Sucursales activas con servicios en línea y sus profesionales en línea; `price`/`price_max` y `deposit_amount`/`deposit_amount_max` (rango por precios especiales de profesionales) solo si `show_prices`."
+            }
+          },
+          "privacy": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "nullable": true
+              },
+              "text": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "policy": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string",
+                "nullable": true
+              },
+              "cancel_notice_minutes": {
+                "type": "integer"
+              },
+              "max_online_reschedules": {
+                "type": "integer"
+              }
             }
           }
         }
@@ -2587,6 +2667,67 @@
           },
           "currency": {
             "type": "string"
+          },
+          "reschedules_left": {
+            "type": "integer"
+          },
+          "policy": {
+            "type": "object",
+            "nullable": true,
+            "description": "Versión aceptada al reservar (rige el aviso previo y las reprogramaciones)",
+            "properties": {
+              "text": {
+                "type": "string",
+                "nullable": true
+              },
+              "privacy_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "cancel_notice_minutes": {
+                "type": "integer"
+              },
+              "max_online_reschedules": {
+                "type": "integer"
+              },
+              "accepted_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      },
+      "AgendaPolicyVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "content_hash": {
+            "type": "string"
+          },
+          "privacy_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "privacy_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "policy_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancel_notice_minutes": {
+            "type": "integer"
+          },
+          "max_online_reschedules": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }
@@ -13974,7 +14115,7 @@
           "EasiAcc Agenda"
         ],
         "summary": "Configurar página pública de reservas",
-        "description": "Cambia slug (único en la plataforma), publicación, textos, confirmación automática y si se muestran precios. Auditado (`agenda.booking_page.updated`, solo nombres de campos). Permiso `agenda.settings.manage`.",
+        "description": "Cambia slug (único en la plataforma), publicación, textos, confirmación automática y si se muestran precios. Auditado (`agenda.booking_page.updated`, solo nombres de campos). Permiso `agenda.settings.manage`. AGENDA-PUBLIC-02: no se publica sin aviso de privacidad del negocio (`privacy_url` https o `privacy_text`).",
         "security": [
           {
             "bearerAuth": [],
@@ -13989,10 +14130,10 @@
             "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
           },
           "409": {
-            "description": "`slug_taken`, `slug_reserved`"
+            "description": "`slug_taken`, `slug_reserved`, `privacy_notice_required`"
           },
           "422": {
-            "description": "`invalid_fields`, `invalid_slug`, `invalid_boolean`, `field_too_long`"
+            "description": "`invalid_fields`, `invalid_slug`, `invalid_boolean`, `field_too_long`, `invalid_url`, `invalid_number`, `invalid_field`"
           },
           "200": {
             "description": "Configuración guardada",
@@ -14037,6 +14178,32 @@
                   },
                   "show_prices": {
                     "type": "boolean"
+                  },
+                  "privacy_url": {
+                    "type": "string",
+                    "format": "uri",
+                    "nullable": true
+                  },
+                  "privacy_text": {
+                    "type": "string",
+                    "maxLength": 10000,
+                    "nullable": true
+                  },
+                  "policy_text": {
+                    "type": "string",
+                    "maxLength": 3000,
+                    "nullable": true
+                  },
+                  "cancel_notice_minutes": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 43200,
+                    "nullable": true
+                  },
+                  "max_online_reschedules": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
                   }
                 }
               }
@@ -14255,7 +14422,7 @@
             "description": "`slot_unavailable`, `booking_busy_retry`, `service_not_bookable_online`, conflicto de idempotencia"
           },
           "422": {
-            "description": "`invalid_fields`, `invalid_field`, `client_contact_required`, `invalid_email`, `invalid_phone`, `invalid_start_at`…"
+            "description": "`invalid_fields`, `invalid_field`, `client_contact_required`, `invalid_email`, `invalid_phone`, `invalid_start_at`…, `terms_not_accepted`"
           },
           "201": {
             "description": "Cita creada",
@@ -14293,7 +14460,8 @@
                   "service_id",
                   "start_at",
                   "client",
-                  "form_token"
+                  "form_token",
+                  "accept_terms"
                 ],
                 "properties": {
                   "branch_id": {
@@ -14351,6 +14519,13 @@
                   "company_url": {
                     "type": "string",
                     "description": "Campo trampa: debe ir vacío"
+                  },
+                  "accept_terms": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "description": "AGENDA-PUBLIC-02: acepta el aviso de privacidad y la política del negocio"
                   }
                 }
               }
@@ -14556,7 +14731,7 @@
             "description": "`booking_not_found`"
           },
           "409": {
-            "description": "`self_service_closed`, `slot_unavailable`, `booking_busy_retry`"
+            "description": "`self_service_closed`, `slot_unavailable`, `booking_busy_retry`, `reschedule_limit_reached`"
           },
           "422": {
             "description": "`invalid_fields`, `invalid_start_at`"
@@ -14601,6 +14776,53 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/agenda/policy-versions/{version_id}": {
+      "parameters": [
+        {
+          "name": "version_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Versión de política aceptada",
+        "description": "Copia inmutable del aviso de privacidad y la política que aceptó un cliente al reservar en línea (evidencia). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`policy_version_not_found`"
+          },
+          "200": {
+            "description": "Versión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPolicyVersion"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
       }
     }
   }
