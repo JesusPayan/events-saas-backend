@@ -70,6 +70,19 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   Turnstile opcional y límites por IP y por página. Enlace privado de la cita (token aleatorio; solo se guarda su
   SHA-256) para ver, cancelar y reprogramar hasta la anticipación mínima. Nuevo origen de cita `portal`. Todo detrás
   de `suite.agenda` (apagada). Ver `docs/agenda/AGENDA-PUBLIC-01.md`.
+- **Políticas de cancelación y aviso de privacidad del negocio** (AGENDA-PUBLIC-02, Sprint 9): en la página de
+  reservas, aviso previo para cancelar o cambiar en línea (`cancel_notice_minutes`, por defecto la anticipación
+  mínima), cambios de horario en línea por cita (`max_online_reschedules`, 0–5, por defecto 2), texto de la política y
+  aviso de privacidad del negocio (`privacy_url` https o `privacy_text`). Publicar exige aviso (`409
+  privacy_notice_required`) y una página sin aviso no responde en público. Reservar en línea exige `accept_terms: true`
+  (`422 terms_not_accepted`); cada cita guarda la versión inmutable aceptada (`agenda_policy_versions`, huella SHA-256,
+  reutilizada mientras no cambie) y `consent_at`, y se rige por ella aunque el negocio cambie la política. Límite de
+  cambios en línea (`409 reschedule_limit_reached`; los del personal no cuentan); «Mi cita» informa
+  `reschedules_left` y la política aceptada. Personal: `consent` en el detalle de la cita y
+  `GET /agenda/policy-versions/{id}` (`agenda.read`). Auditoría sin textos ni datos personales.
+  Ver `docs/agenda/AGENDA-PUBLIC-02.md`.
+- Migración aditiva `c27000000001`: tabla `agenda_policy_versions`, columnas de políticas en `agenda_booking_pages` y
+  `policy_version_id` (FK) y `consent_at` en `agenda_appointments`.
 - Migración aditiva `c26000000001`: tabla `agenda_booking_pages` y columna `public_token_hash` (única) en
   `agenda_appointments`. Variables nuevas: `AGENDA_PUBLIC_BASE_URL`, `AGENDA_PUBLIC_MIN_FILL_SECONDS`.
 - Migración aditiva `c24000000001`: tabla `agenda_calendar_blocks`.
@@ -85,6 +98,10 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.
 
 ### Cambiado
+- **Contrato de `POST /public/agenda/{slug}/bookings` (AGENDA-PUBLIC-02):** ahora exige `accept_terms: true`. El
+  endpoint solo existe en `development` (sin release, bandera `suite.agenda` apagada) y su único consumidor es el
+  frontend, actualizado en el mismo sprint. Las páginas publicadas sin aviso de privacidad dejan de responder hasta que
+  el negocio capture uno.
 - Las suscripciones se evalúan **por producto** (una vigente por empresa y producto); `events` por defecto mantiene
   el comportamiento anterior en derechos, uso, asignación manual, Mercado Pago, organizaciones y métricas SaaS.
   El autoservicio de pago solo vende Events (`product_not_purchasable`); `change_plan` rechaza cambiar de producto

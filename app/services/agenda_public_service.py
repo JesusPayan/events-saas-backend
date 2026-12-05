@@ -12,7 +12,10 @@ Invariantes:
   cita se liga a ese cliente sin devolver ni modificar sus datos.
 - El enlace privado de la cita es un token aleatorio (``secrets.token_urlsafe(32)``); en la base solo se guarda su
   SHA-256 (``agenda_appointments.public_token_hash``). Cancelar o reprogramar por enlace solo se permite en citas
-  futuras y con la misma anticipación mínima de las reservas (``min_advance_minutes``).
+  futuras y hasta el aviso previo de la política (AGENDA-PUBLIC-02: ``cancel_notice_minutes`` de la versión aceptada;
+  por defecto la anticipación mínima de reservas), con un máximo de reprogramaciones en línea.
+- AGENDA-PUBLIC-02: el negocio es el responsable de los datos de sus clientes; la página no se publica sin su aviso de
+  privacidad y reservar exige ``accept_terms``. La cita guarda la versión exacta aceptada (``agenda_policy_versions``).
 - Las funciones de escritura no hacen commit (la ruta confirma junto con la clave de idempotencia), salvo
   ``update_page``, que es una operación simple del panel.
 """
@@ -22,11 +25,14 @@ import secrets
 from datetime import timedelta
 
 from flask import current_app
+from urllib.parse import urlparse
+
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models.agenda_booking import (
-    AgendaAppointment, AgendaAppointmentHistory, AgendaAppointmentItem, AgendaBookingPage,
+    AgendaAppointment, AgendaAppointmentHistory, AgendaAppointmentItem, AgendaBookingPage, AgendaPolicyVersion,
 )
 from app.models.agenda_catalog import (
     AgendaProfessional, AgendaProfessionalBranch, AgendaProfessionalService, AgendaService, AgendaServiceBranch,
@@ -40,9 +46,15 @@ from app.services import agenda_booking_service as booking
 from app.services.agenda_catalog_service import CatalogError, deposit_for
 from app.services.branch_service import _EMAIL_RE, _PHONE_RE, _audit, _text, zone
 
-PAGE_FIELDS = {"slug", "enabled", "headline", "welcome_text", "auto_confirm", "show_prices"}
+PAGE_FIELDS = {"slug", "enabled", "headline", "welcome_text", "auto_confirm", "show_prices",
+               "privacy_url", "privacy_text", "policy_text", "cancel_notice_minutes", "max_online_reschedules"}
+POLICY_FIELDS = ("privacy_url", "privacy_text", "policy_text", "cancel_notice_minutes", "max_online_reschedules")
+PRIVACY_TEXT_MAX = 10000
+POLICY_TEXT_MAX = 3000
+CANCEL_NOTICE_LIMITS = (0, 43200)  # hasta 30 días
+RESCHEDULE_LIMITS = (0, 5)
 BOOK_FIELDS = {"branch_id", "service_id", "variant_id", "professional_id", "start_at", "client", "notes",
-               "form_token", "turnstile_token", "company_url"}
+               "form_token", "turnstile_token", "company_url", "accept_terms"}
 CLIENT_FIELDS = {"first_name", "last_name", "phone", "email"}
 PUBLIC_MAX_DAYS = 7
 CANCELABLE = ("pending_confirmation", "pending_payment", "confirmed")
@@ -105,8 +117,97 @@ def serialize_page(page, tenant):
         "headline": page.headline if page else None, "welcome_text": page.welcome_text if page else None,
         "auto_confirm": bool(page and page.auto_confirm), "show_prices": True if page is None else page.show_prices,
         "url": page_url(slug),
+        "privacy_url": page.privacy_url if page else None, "privacy_text": page.privacy_text if page else None,
+        "policy_text": page.policy_text if page else None,
+        "cancel_notice_minutes": page.cancel_notice_minutes if page else None,
+        "max_online_reschedules": page.max_online_reschedules if page else 2,
+        "effective_cancel_notice_minutes": cancel_notice(page, tenant.id),
+        "min_advance_minutes": engine.get_settings(tenant.id)["min_advance_minutes"],
+        "has_privacy_notice": has_privacy_notice(page),
         "updated_at": engine._iso(page.updated_at) if page and page.updated_at else None,
     }
+
+
+# ---------------------------------------------------------------------------------------------- políticas
+
+def has_privacy_notice(page):
+    return bool(page and (page.privacy_url or page.privacy_text))
+
+
+def cancel_notice(page, tenant_id):
+    """Minutos antes del inicio hasta los que el cliente puede cancelar o reprogramar en línea."""
+    if page is not None and page.cancel_notice_minutes is not None:
+        return page.cancel_notice_minutes
+    return engine.get_settings(tenant_id)["min_advance_minutes"]
+
+
+def _long_text(value, field, max_len):
+    """Texto largo que conserva saltos de línea (aviso de privacidad, política)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str):
+        raise CatalogError("invalid_field", field=field)
+    lines = [" ".join(line.split()) for line in value.replace("\r\n", "\n").replace("\r", "\n").split("\n")]
+    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    if len(text) > max_len:
+        raise CatalogError("field_too_long", field=field, max_length=max_len)
+    return text
+
+
+def _privacy_url(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, str) or len(value.strip()) > 300:
+        raise CatalogError("invalid_url", field="privacy_url")
+    value = value.strip()
+    parsed = urlparse(value)
+    if parsed.scheme != "https" or not parsed.netloc or any(c.isspace() for c in value):
+        raise CatalogError("invalid_url", field="privacy_url")
+    return value
+
+
+def _int_range(value, field, limits, *, nullable=False):
+    if value is None and nullable:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not limits[0] <= value <= limits[1]:
+        raise CatalogError("invalid_number", field=field, min=limits[0], max=limits[1])
+    return value
+
+
+def policy_version(page, tenant_id):
+    """Versión inmutable de lo que el cliente acepta (se crea la primera vez que se usa una combinación)."""
+    content = {"privacy_url": page.privacy_url, "privacy_text": page.privacy_text, "policy_text": page.policy_text,
+               "cancel_notice_minutes": cancel_notice(page, tenant_id),
+               "max_online_reschedules": page.max_online_reschedules}
+    import json
+    digest = hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    query = select(AgendaPolicyVersion).where(AgendaPolicyVersion.tenant_id == tenant_id,
+                                              AgendaPolicyVersion.content_hash == digest)
+    found = db.session.scalar(query)
+    if found is not None:
+        return found
+    try:
+        with db.session.begin_nested():
+            version = AgendaPolicyVersion(tenant_id=tenant_id, content_hash=digest, **content)
+            db.session.add(version)
+        return version
+    except IntegrityError:  # otra reserva la creó al mismo tiempo
+        return db.session.scalar(query)
+
+
+def serialize_version(version):
+    return {"id": version.id, "content_hash": version.content_hash, "privacy_url": version.privacy_url,
+            "privacy_text": version.privacy_text, "policy_text": version.policy_text,
+            "cancel_notice_minutes": version.cancel_notice_minutes,
+            "max_online_reschedules": version.max_online_reschedules, "created_at": engine._iso(version.created_at)}
+
+
+def get_version(tenant_id, version_id):
+    version = db.session.scalar(select(AgendaPolicyVersion).where(AgendaPolicyVersion.tenant_id == tenant_id,
+                                                                  AgendaPolicyVersion.id == version_id))
+    if version is None:
+        raise CatalogError("policy_version_not_found", 404)
+    return serialize_version(version)
 
 
 def get_page(tenant_id):
@@ -144,12 +245,27 @@ def update_page(tenant_id, actor_id, payload):
         values["headline"] = _text(payload["headline"], "headline", 120)
     if "welcome_text" in payload:
         values["welcome_text"] = _text(payload["welcome_text"], "welcome_text", 500)
+    if "privacy_url" in payload:
+        values["privacy_url"] = _privacy_url(payload["privacy_url"])
+    if "privacy_text" in payload:
+        values["privacy_text"] = _long_text(payload["privacy_text"], "privacy_text", PRIVACY_TEXT_MAX)
+    if "policy_text" in payload:
+        values["policy_text"] = _long_text(payload["policy_text"], "policy_text", POLICY_TEXT_MAX)
+    if "cancel_notice_minutes" in payload:
+        values["cancel_notice_minutes"] = _int_range(payload["cancel_notice_minutes"], "cancel_notice_minutes",
+                                                     CANCEL_NOTICE_LIMITS, nullable=True)
+    if "max_online_reschedules" in payload:
+        values["max_online_reschedules"] = _int_range(payload["max_online_reschedules"], "max_online_reschedules",
+                                                      RESCHEDULE_LIMITS)
     if page is None:
         page = AgendaBookingPage(tenant_id=tenant_id, slug=values.pop("slug", None) or _default_slug(tenant),
-                                 enabled=False, auto_confirm=False, show_prices=True)
+                                 enabled=False, auto_confirm=False, show_prices=True, max_online_reschedules=2)
         db.session.add(page)
     for key, value in values.items():
         setattr(page, key, value)
+    if page.enabled and not has_privacy_notice(page):
+        # El negocio es el responsable de los datos de sus clientes: debe dar su propio aviso de privacidad.
+        raise CatalogError("privacy_notice_required", 409, field="privacy_text")
     page.updated_by = actor_id
     db.session.flush()
     after = serialize_page(page, tenant)
@@ -176,7 +292,7 @@ def resolve_page(slug):
         raise CatalogError("booking_page_not_found", 404)
     row = db.session.execute(select(AgendaBookingPage, Tenant).join(Tenant, Tenant.id == AgendaBookingPage.tenant_id)
                              .where(AgendaBookingPage.slug == slug.lower())).first()
-    if row is None or not row[0].enabled or not _available(row[1]):
+    if row is None or not row[0].enabled or not has_privacy_notice(row[0]) or not _available(row[1]):
         raise CatalogError("booking_page_not_found", 404)
     return row[0], row[1]
 
@@ -252,6 +368,9 @@ def page_data(slug, *, form_token):
         "welcome_text": page.welcome_text, "show_prices": show, "auto_confirm": page.auto_confirm,
         "min_advance_minutes": settings["min_advance_minutes"], "max_advance_days": settings["max_advance_days"],
         "max_days_per_query": PUBLIC_MAX_DAYS, "branches": out, "form_token": form_token,
+        "privacy": {"url": page.privacy_url, "text": page.privacy_text},
+        "policy": {"text": page.policy_text, "cancel_notice_minutes": cancel_notice(page, tenant.id),
+                   "max_online_reschedules": page.max_online_reschedules},
         "turnstile_site_key": current_app.config.get("TURNSTILE_SITE_KEY") or None,
     }
 
@@ -328,6 +447,8 @@ def book(page, tenant, payload, *, now=None):
     if not isinstance(payload, dict) or set(payload) - BOOK_FIELDS:
         raise CatalogError("invalid_fields")
     now = booking._now(now)
+    if payload.get("accept_terms") is not True:
+        raise CatalogError("terms_not_accepted", field="accept_terms")
     start = booking.parse_start(payload.get("start_at"))
     notes = _text(payload.get("notes"), "notes", 500)
     client, created = _public_client(tenant.id, payload.get("client"))
@@ -335,9 +456,13 @@ def book(page, tenant, payload, *, now=None):
     _require_active_branch(tenant.id, branch_id)
     # Con anticipo (cobro en línea pendiente de un sprint posterior) la empresa confirma manualmente.
     status = "confirmed" if page.auto_confirm else "pending_confirmation"
+    fields = {k: v for k, v in payload.items() if k != "accept_terms"}
     appointment = booking._book(
-        tenant.id, None, payload, client=client, start=start, status=status, hold=None, notes=notes,
+        tenant.id, None, fields, client=client, start=start, status=status, hold=None, notes=notes,
         apply_policy=True, now=now, source=SOURCE, online_only=True)
+    version = policy_version(page, tenant.id)
+    appointment.policy_version_id = version.id
+    appointment.consent_at = now
     item = db.session.scalar(select(AgendaAppointmentItem).where(
         AgendaAppointmentItem.appointment_id == appointment.id))
     if status == "confirmed" and item is not None and item.deposit_amount and item.deposit_amount > 0:
@@ -348,7 +473,7 @@ def book(page, tenant, payload, *, now=None):
     token = secrets.token_urlsafe(32)
     appointment.public_token_hash = token_hash(token)
     _audit(None, "agenda.appointment.booked_online", tenant.id, "agenda_appointment", appointment.id,
-           {"source": SOURCE, "status": appointment.status, "new_client": created})
+           {"source": SOURCE, "status": appointment.status, "new_client": created, "policy_version_id": version.id})
     db.session.flush()
     return appointment, token
 
@@ -368,14 +493,29 @@ def by_token(token, *, lock=False):
     return appointment, tenant
 
 
+def _terms(appointment):
+    """Reglas que aplican a la cita: las de la versión que aceptó el cliente; si no hay, las vigentes."""
+    if appointment.policy_version_id:
+        version = db.session.get(AgendaPolicyVersion, appointment.policy_version_id)
+        return version.cancel_notice_minutes, version.max_online_reschedules
+    page = db.session.get(AgendaBookingPage, appointment.tenant_id)
+    return cancel_notice(page, appointment.tenant_id), page.max_online_reschedules if page else 2
+
+
 def _deadline(appointment):
-    minutes = engine.get_settings(appointment.tenant_id)["min_advance_minutes"]
-    return appointment.start_at - timedelta(minutes=minutes)
+    return appointment.start_at - timedelta(minutes=_terms(appointment)[0])
 
 
 def _self_service(appointment, now):
     return appointment.status in CANCELABLE and not booking._hold_expired(appointment, now) \
         and now < _deadline(appointment)
+
+
+def _reschedules_left(appointment):
+    used = sum(1 for details in db.session.scalars(select(AgendaAppointmentHistory.details).where(
+        AgendaAppointmentHistory.appointment_id == appointment.id, AgendaAppointmentHistory.event == "rescheduled"))
+        if (details or {}).get("source") == SOURCE)
+    return max(_terms(appointment)[1] - used, 0)
 
 
 def serialize_public(appointment, tenant, *, now=None):
@@ -398,13 +538,26 @@ def serialize_public(appointment, tenant, *, now=None):
                    "address": ", ".join(filter(None, [branch.address_line, branch.neighborhood, branch.city,
                                                       branch.state])) or None},
         "business_name": tenant.name, "client_first_name": (client.get("name") or "").split(" ")[0] or None,
-        "can_cancel": allowed, "can_reschedule": allowed and bool(page and page.enabled),
+        "can_cancel": allowed,
+        "can_reschedule": allowed and bool(page and page.enabled) and _reschedules_left(appointment) > 0,
+        "reschedules_left": _reschedules_left(appointment),
         "self_service_until": engine._iso(_deadline(appointment)),
+        "policy": _public_policy(appointment),
         "booking_page_slug": page.slug if page and page.enabled else None,
     }
     if show:
         out.update({"price": data["price"], "deposit_amount": data["deposit_amount"], "currency": data["currency"]})
     return out
+
+
+def _public_policy(appointment):
+    if not appointment.policy_version_id:
+        return None
+    version = db.session.get(AgendaPolicyVersion, appointment.policy_version_id)
+    return {"text": version.policy_text, "privacy_url": version.privacy_url,
+            "cancel_notice_minutes": version.cancel_notice_minutes,
+            "max_online_reschedules": version.max_online_reschedules,
+            "accepted_at": engine._iso(appointment.consent_at) if appointment.consent_at else None}
 
 
 def cancel(token, payload, *, now=None):
@@ -451,6 +604,8 @@ def reschedule(token, payload, *, now=None):
     page = db.session.get(AgendaBookingPage, tenant.id)
     if page is None or not page.enabled or not _self_service(appointment, now):
         raise CatalogError("self_service_closed", 409)
+    if _reschedules_left(appointment) <= 0:
+        raise CatalogError("reschedule_limit_reached", 409)
     body = {"start_at": payload.get("start_at"), "apply_policy": True}
     if payload.get("professional_id") is not None:
         body["professional_id"] = payload["professional_id"]
