@@ -80,6 +80,13 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   `POST /public/agenda/manage/pay`; notificación en `/payments/mercadopago/webhook/agenda/{public_id}`. Todo el cobro
   en línea sigue detrás de la bandera `payments.mercadopago_connect` (**apagada**). Ver
   `docs/agenda/AGENDA-PAYMENTS-01.md`.
+- **Tablero y reportes de Agenda** (AGENDA-DASH-01, Sprint 12): `GET /agenda/dashboard` (`agenda.reports.read`) con
+  hoy (citas, próximas, por confirmar, cobros por revisar), indicadores contra el periodo anterior (agendadas,
+  atendidas, inasistencia, cancelación, en línea, clientes nuevos y recurrentes, ocupación), cobrado neto y valor
+  promedio por moneda, serie diaria, servicios, profesionales, origen y sucursales; filtros por periodo (máx. 62 días),
+  sucursal y profesional. Exportaciones CSV de citas y cobros (`/agenda/reports/{appointments,payments}.csv`,
+  `agenda.reports.export`). **Finanzas** incluye los cobros de citas (`cita_anticipo`, `cita_pago`) y sus reembolsos
+  (`reembolso_cita`) como movimientos derivados, sin copiar datos. Sin migración. Ver `docs/agenda/AGENDA-DASH-01.md`.
 - **Avisos de citas al cliente** (AGENDA-NOTIF-01, Sprint 11): correo transaccional al cliente al reservar, al
   confirmar el negocio, al cambiar de horario, al cancelar y al vencer un apartado, y recordatorios 24 h y 2 h antes
   (cron `flask agenda notifications`, sugerido cada 5 min). Cola `agenda_notifications` con clave única por aviso,
