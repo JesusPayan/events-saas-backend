@@ -3172,6 +3172,478 @@
             "nullable": true
           }
         }
+      },
+      "AgendaDashboard": {
+        "type": "object",
+        "description": "AGENDA-DASH-01. Definiciones en `docs/agenda/AGENDA-DASH-01.md`.",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "branch_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kpis": {
+            "type": "object",
+            "properties": {
+              "appointments": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "completed": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "no_show": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "canceled": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "online": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "no_show_rate": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "cancel_rate": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "new_clients": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "recurring_clients": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              },
+              "occupancy": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "previous": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "change_pct": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Variación % contra el periodo anterior; nulo si el anterior es 0 o no aplica"
+                  }
+                }
+              }
+            }
+          },
+          "collected": {
+            "type": "object",
+            "description": "Cobrado neto (caja): cobros recibidos por fecha de pago − reembolsos por fecha de reembolso",
+            "properties": {
+              "current": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "string"
+                    },
+                    "refunded": {
+                      "type": "string"
+                    },
+                    "net": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "previous": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "received": {
+                      "type": "string"
+                    },
+                    "refunded": {
+                      "type": "string"
+                    },
+                    "net": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "average_value": {
+            "type": "object",
+            "description": "Precio promedio de citas atendidas",
+            "properties": {
+              "current": {
+                "type": "object",
+                "description": "Por moneda (MXN, USD), sin conversión",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "previous": {
+                "type": "object",
+                "description": "Por moneda (MXN, USD), sin conversión",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "occupancy_minutes": {
+            "type": "object",
+            "properties": {
+              "booked": {
+                "type": "integer"
+              },
+              "available": {
+                "type": "integer"
+              }
+            }
+          },
+          "status_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "collected": {
+                  "type": "object",
+                  "description": "Por moneda (MXN, USD), sin conversión",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "top_services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "service_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "value": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "professionals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "professional_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "no_show": {
+                  "type": "integer"
+                },
+                "canceled": {
+                  "type": "integer"
+                },
+                "occupancy": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "sources": {
+            "type": "object",
+            "properties": {
+              "panel": {
+                "type": "integer"
+              },
+              "portal": {
+                "type": "integer"
+              },
+              "walk_in": {
+                "type": "integer"
+              }
+            }
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "branch_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "appointments": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "today": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "appointments": {
+                "type": "integer"
+              },
+              "by_status": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "pending_confirmation": {
+                "type": "integer"
+              },
+              "payments_to_review": {
+                "type": "integer"
+              },
+              "next": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "start_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "service_name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "professional": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "client_name": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -16221,6 +16693,255 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/agenda/dashboard": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Tablero de la agenda",
+        "description": "AGENDA-DASH-01. Indicadores del periodo (máximo 62 días) contra el periodo anterior de igual duración, hoy, serie por día, servicios, profesionales, origen y sucursales. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Tablero",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaDashboard"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/appointments.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Exportar citas (CSV)",
+        "description": "AGENDA-DASH-01. Citas por fecha de inicio (hora local) con sucursal, profesional, servicio, cliente, estado, origen, precio y cobrado neto; máximo 5,000 filas (`422 export_too_large`). Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Estado de la cita"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62), `invalid_status`, `export_too_large`"
+          },
+          "200": {
+            "description": "CSV UTF-8 con BOM (protegido contra fórmulas)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/payments.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Exportar cobros de citas (CSV)",
+        "description": "AGENDA-DASH-01. Cobros por fecha de pago (hora local) con forma de pago, estado, importe, reembolsado y neto; máximo 5,000 filas. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62), `export_too_large`"
+          },
+          "200": {
+            "description": "CSV UTF-8 con BOM (protegido contra fórmulas)",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
       }
     }
   }
