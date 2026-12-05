@@ -30,4 +30,13 @@ def register_suite_cli(app):
         click.echo(f"Enlaces revisados: {result['checked']} · con error: {result['errors']} · "
                    f"vencidos: {result['expired']}")
 
+    @agenda.command("notifications")
+    @click.option("--limit", default=50, show_default=True, help="Máximo de avisos a enviar en esta corrida.")
+    def notifications(limit):
+        """Encola recordatorios de citas y envía los avisos pendientes a clientes (cron cada 5 min)."""
+        from app.services.agenda_notification_service import run
+        r = run(limit=limit)
+        click.echo(f"Recordatorios encolados: {r['reminders_queued']} · enviados: {r['sent']} · "
+                   f"omitidos: {r['skipped']} · fallidos: {r['failed']} · por reintentar: {r['retry']}")
+
     app.cli.add_command(agenda)

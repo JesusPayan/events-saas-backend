@@ -68,4 +68,6 @@ FEATURE_FLAGS = (
      "PAY-01: las empresas pueden conectar su Mercado Pago y cobrar contratos en línea."),
     ("suite.agenda", False,
      "AGENDA-CORE-01: EasiAcc Agenda (vista previa) visible para empresas con suscripción de Agenda."),
+    ("agenda.whatsapp", False,
+     "AGENDA-NOTIF-01: avisos de citas por WhatsApp (Cloud API de Meta; requiere plantillas aprobadas)."),
 )

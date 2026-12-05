@@ -6,7 +6,7 @@ Panel (con sesión, ``X-Tenant-ID``):
 
 Público (sin sesión; la empresa se resuelve solo por el slug):
 - ``GET /public/agenda/<slug>`` (+ ``/availability``) y ``POST /public/agenda/<slug>/bookings``.
-- ``POST /public/agenda/manage/view|availability|cancel|reschedule|pay`` con ``{"token": …}`` en el cuerpo (el token
+- ``POST /public/agenda/manage/view|availability|cancel|reschedule|pay|notifications`` con ``{"token": …}`` en el cuerpo (el token
   nunca va en la URL de la API; en la del frontend va en el ``#fragmento``).
 
 AGENDA-PAYMENTS-01: con anticipo en línea la reserva queda apartada (``pending_payment``) y la respuesta trae
@@ -26,6 +26,7 @@ from app.extensions import db, limiter
 from app.models.agenda_booking import AgendaAppointment
 from app.security import tenant_permission
 from app.services import agenda_booking_service as booking
+from app.services import agenda_notification_service as notices
 from app.services import agenda_payment_service as payments
 from app.services import agenda_public_service as portal
 from app.services.api_idempotency import acquire_idempotency, complete_idempotency
@@ -285,6 +286,21 @@ def manage_pay():
         appointment, tenant = portal.by_token(token)
         data = portal.serialize_public(appointment, tenant)
         db.session.rollback()
+    except BranchError as exc:
+        return _error(exc)
+    return jsonify(data), 200, NO_STORE
+
+
+@bp.post("/public/agenda/manage/notifications")
+@limiter.limit(_write_limit)
+def manage_notifications():
+    """AGENDA-NOTIF-01: el cliente acepta o retira los avisos de su cita por WhatsApp (``{"whatsapp": bool}``)."""
+    try:
+        token, body = _token_body({"whatsapp"})
+        appointment, tenant = portal.by_token(token, lock=True)
+        notices.set_whatsapp_opt_in(appointment, body.get("whatsapp"))
+        data = portal.serialize_public(appointment, tenant)
+        db.session.commit()
     except BranchError as exc:
         return _error(exc)
     return jsonify(data), 200, NO_STORE

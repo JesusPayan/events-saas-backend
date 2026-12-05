@@ -12,6 +12,7 @@ from app.models import branches as _branches  # noqa: F401  AGENDA-CORE-02
 from app.models import agenda_catalog as _agenda_catalog  # noqa: F401  AGENDA-CATALOG-01
 from app.models import agenda_booking as _agenda_booking  # noqa: F401  AGENDA-BOOKING-01
 from app.models import agenda_payments as _agenda_payments  # noqa: F401  AGENDA-PAYMENTS-01
+from app.models import agenda_notifications as _agenda_notifications  # noqa: F401  AGENDA-NOTIF-01
 from .quote import Quote
 from .quote_item import QuoteItem
 from .quote_version import QuoteVersion
