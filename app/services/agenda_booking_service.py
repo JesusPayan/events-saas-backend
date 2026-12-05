@@ -137,7 +137,7 @@ def _find_slot(result, start):
 
 
 def _reserve(tenant_id, *, branch_id, service_id, variant_id, professional_id, start, apply_policy, now,
-             exclude=None, keep_professional=None, exact=False):
+             exclude=None, keep_professional=None, exact=False, online_only=False):
     """Bloquea, recalcula y devuelve (oferta, recursos) para ``start``. Lanza ``slot_unavailable`` si ya no cabe."""
     branch_id = engine._int_param(branch_id, "branch_id", required=True)
     branch = db.session.scalar(select(Branch).where(Branch.tenant_id == tenant_id, Branch.id == branch_id))
@@ -146,7 +146,7 @@ def _reserve(tenant_id, *, branch_id, service_id, variant_id, professional_id, s
     day = start.replace(tzinfo=UTC).astimezone(zone(branch.timezone)).date().isoformat()
     query = dict(branch_id=branch_id, service_id=service_id, variant_id=variant_id, professional_id=professional_id,
                  date_from=day, days=1, apply_policy=apply_policy, now=now.replace(tzinfo=UTC),
-                 exclude_appointment_id=exclude, _exact_start=start if exact else None)
+                 exclude_appointment_id=exclude, _exact_start=start if exact else None, online_only=online_only)
     first = {}
     slot = _find_slot(engine.availability(tenant_id, _context=first, **query), start)
     if slot is None:
@@ -220,12 +220,13 @@ def _parse_create(payload):
             "apply_policy": _bool(payload.get("apply_policy"), "apply_policy", False)}
 
 
-def _book(tenant_id, actor_id, payload, *, client, start, status, hold, notes, apply_policy, now, series_id=None):
+def _book(tenant_id, actor_id, payload, *, client, start, status, hold, notes, apply_policy, now, series_id=None,
+          source="panel", online_only=False):
     """Reserva una cita (bloqueo + recálculo + escritura). ``client`` ya validado (puede no estar guardado aún)."""
     ctx, offer, (start, end, occ_from, occ_until), resources = _reserve(
         tenant_id, branch_id=payload.get("branch_id"), service_id=payload.get("service_id"),
         variant_id=payload.get("variant_id"), professional_id=payload.get("professional_id"), start=start,
-        apply_policy=apply_policy, now=now)
+        apply_policy=apply_policy, now=now, online_only=online_only)
     service, variant = ctx["service"], ctx["variant"]
     if client is not None and client.id is None:
         db.session.add(client)
@@ -233,7 +234,7 @@ def _book(tenant_id, actor_id, payload, *, client, start, status, hold, notes, a
     appointment = AgendaAppointment(
         tenant_id=tenant_id, branch_id=ctx["branch"].id, professional_id=offer.professional.id, service_id=service.id,
         variant_id=variant.id if variant else None, client_id=client.id if client else None, status=status,
-        start_at=start, end_at=end, occupied_from=occ_from, occupied_until=occ_until, source="panel", notes=notes,
+        start_at=start, end_at=end, occupied_from=occ_from, occupied_until=occ_until, source=source, notes=notes,
         created_by=actor_id, series_id=series_id,
         hold_expires_at=now + timedelta(minutes=hold) if status == "pending_payment" else None)
     db.session.add(appointment)
@@ -247,6 +248,8 @@ def _book(tenant_id, actor_id, payload, *, client, start, status, hold, notes, a
     details = {"start_at": engine._iso(start), "professional_id": offer.professional.id}
     if series_id is not None:
         details["series_id"] = series_id
+    if source != "panel":
+        details["source"] = source
     _history(appointment, "created", status, actor_id, details=details)
     db.session.flush()
     return appointment
@@ -457,7 +460,7 @@ def change_status(tenant_id, appointment_id, actor_id, target, *, reason=None, n
     return appointment
 
 
-def reschedule(tenant_id, appointment_id, actor_id, payload, *, now=None):
+def reschedule(tenant_id, appointment_id, actor_id, payload, *, now=None, online_only=False, source=None):
     if not isinstance(payload, dict) or set(payload) - {"start_at", "professional_id", "apply_policy", "reason"}:
         raise CatalogError("invalid_fields")
     now = _now(now)
@@ -477,7 +480,7 @@ def reschedule(tenant_id, appointment_id, actor_id, payload, *, now=None):
     ctx, offer, (start, end, occ_from, occ_until), resources = _reserve(
         tenant_id, branch_id=appointment.branch_id, service_id=appointment.service_id,
         variant_id=appointment.variant_id, professional_id=professional_id, start=start, apply_policy=apply_policy,
-        now=now, exclude=appointment.id, keep_professional=appointment.professional_id)
+        now=now, exclude=appointment.id, keep_professional=appointment.professional_id, online_only=online_only)
     appointment.professional_id = offer.professional.id
     appointment.start_at, appointment.end_at = start, end
     appointment.occupied_from, appointment.occupied_until = occ_from, occ_until
@@ -486,7 +489,8 @@ def reschedule(tenant_id, appointment_id, actor_id, payload, *, now=None):
     _set_resources(appointment, resources)
     _history(appointment, "rescheduled", appointment.status, actor_id, from_status=appointment.status, reason=reason,
              details={"before": before, "after": {"start_at": engine._iso(start),
-                                                  "professional_id": offer.professional.id}})
+                                                  "professional_id": offer.professional.id},
+                      **({"source": source} if source else {})})
     db.session.flush()
     return appointment
 

@@ -391,6 +391,8 @@ def create_app(config_override=None):
     app.register_blueprint(agenda_calendar_bp, url_prefix='/api/v1')
     from app.api.agenda_records import bp as agenda_records_bp  # AGENDA-CALENDAR-02
     app.register_blueprint(agenda_records_bp, url_prefix='/api/v1')
+    from app.api.agenda_public import bp as agenda_public_bp  # AGENDA-PUBLIC-01
+    app.register_blueprint(agenda_public_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli
@@ -470,6 +472,9 @@ def create_app(config_override=None):
     app.config["WEBSITE_MAX_UPLOAD_MB"] = int(os.getenv("WEBSITE_MAX_UPLOAD_MB", "8"))
     app.config["TURNSTILE_SITE_KEY"] = os.getenv("TURNSTILE_SITE_KEY", "").strip()
     app.config["TURNSTILE_SECRET_KEY"] = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+    # AGENDA-PUBLIC-01: base de los enlaces públicos de reservas (por defecto FRONTEND_PUBLIC_URL + /reservar).
+    app.config["AGENDA_PUBLIC_BASE_URL"] = os.getenv("AGENDA_PUBLIC_BASE_URL", "").strip()
+    app.config["AGENDA_PUBLIC_MIN_FILL_SECONDS"] = int(os.getenv("AGENDA_PUBLIC_MIN_FILL_SECONDS", "3"))
     # ==============================================
     # 13. IMPORTAR BLUEPRINTS
     # ==============================================
