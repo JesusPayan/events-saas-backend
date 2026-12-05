@@ -45,6 +45,7 @@ from app.models.tenant import Tenant
 from app.services import agenda_availability_service as engine
 from app.services import agenda_booking_service as booking
 from app.services import agenda_payment_service as payments
+from app.services import agenda_notification_service as notices
 from app.services.agenda_catalog_service import CatalogError, deposit_for
 from app.services.branch_service import _EMAIL_RE, _PHONE_RE, _audit, _text, zone
 
@@ -57,7 +58,7 @@ POLICY_TEXT_MAX = 3000
 CANCEL_NOTICE_LIMITS = (0, 43200)  # hasta 30 días
 RESCHEDULE_LIMITS = (0, 5)
 BOOK_FIELDS = {"branch_id", "service_id", "variant_id", "professional_id", "start_at", "client", "notes",
-               "form_token", "turnstile_token", "company_url", "accept_terms"}
+               "form_token", "turnstile_token", "company_url", "accept_terms", "whatsapp_opt_in"}
 CLIENT_FIELDS = {"first_name", "last_name", "phone", "email"}
 PUBLIC_MAX_DAYS = 7
 CANCELABLE = ("pending_confirmation", "pending_payment", "confirmed")
@@ -386,6 +387,9 @@ def page_data(slug, *, form_token):
         "policy": {"text": page.policy_text, "cancel_notice_minutes": cancel_notice(page, tenant.id),
                    "max_online_reschedules": page.max_online_reschedules},
         "turnstile_site_key": current_app.config.get("TURNSTILE_SITE_KEY") or None,
+        # AGENDA-NOTIF-01: el portal avisa que se enviará confirmación por correo y pide consentimiento de WhatsApp.
+        "notifications": {"mail": notices.settings(tenant.id)["email_enabled"],
+                          "whatsapp": notices.offers_whatsapp(tenant.id)},
     }
 
 
@@ -469,7 +473,10 @@ def book(page, tenant, payload, *, now=None):
     branch_id = engine._int_param(payload.get("branch_id"), "branch_id", required=True)
     _require_active_branch(tenant.id, branch_id)
     status = "confirmed" if page.auto_confirm else "pending_confirmation"
-    fields = {k: v for k, v in payload.items() if k != "accept_terms"}
+    whatsapp_opt_in = payload.get("whatsapp_opt_in", False)
+    if not isinstance(whatsapp_opt_in, bool):
+        raise CatalogError("invalid_field", field="whatsapp_opt_in")
+    fields = {k: v for k, v in payload.items() if k not in ("accept_terms", "whatsapp_opt_in")}
     appointment = booking._book(
         tenant.id, None, fields, client=client, start=start, status=status, hold=None, notes=notes,
         apply_policy=True, now=now, source=SOURCE, online_only=True)
@@ -493,6 +500,10 @@ def book(page, tenant, payload, *, now=None):
             appointment.hold_expires_at = now + timedelta(minutes=page.deposit_hold_minutes)
     token = secrets.token_urlsafe(32)
     appointment.public_token_hash = token_hash(token)
+    # AGENDA-NOTIF-01: enlace cifrado para los avisos y consentimiento de WhatsApp (solo si se ofrece).
+    notices.store_link(appointment, token)
+    if whatsapp_opt_in and notices.offers_whatsapp(tenant.id):
+        appointment.whatsapp_opt_in_at = now
     _audit(None, "agenda.appointment.booked_online", tenant.id, "agenda_appointment", appointment.id,
            {"source": SOURCE, "status": appointment.status, "new_client": created, "policy_version_id": version.id})
     db.session.flush()
@@ -566,6 +577,7 @@ def serialize_public(appointment, tenant, *, now=None):
         "policy": _public_policy(appointment),
         "payment": payments.public_payment(appointment, now=now),
         "booking_page_slug": page.slug if page and page.enabled else None,
+        "notifications": notices.public_state(appointment),
     }
     if show:
         out.update({"price": data["price"], "deposit_amount": data["deposit_amount"], "currency": data["currency"]})

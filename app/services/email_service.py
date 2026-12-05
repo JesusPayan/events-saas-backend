@@ -16,12 +16,15 @@ class EmailDeliveryError(Exception):
     pass
 
 
-def send_email(*, to_email: str, subject: str, text_body: str) -> None:
+def send_email(*, to_email: str, subject: str, text_body: str, sender_name: str | None = None,
+               reply_to: str | None = None) -> None:
+    """Envía un correo de texto. ``sender_name`` y ``reply_to`` son opcionales (AGENDA-NOTIF-01: avisos a nombre del
+    negocio, con respuesta a su sucursal); el remitente sigue siendo ``SMTP_FROM_EMAIL``."""
     host = os.environ.get("SMTP_HOST", "").strip()
     username = os.environ.get("SMTP_USERNAME", "").strip()
     password = os.environ.get("SMTP_PASSWORD", "")
     sender = os.environ.get("SMTP_FROM_EMAIL", "").strip()
-    sender_name = os.environ.get("SMTP_FROM_NAME", BRAND_NAME)
+    sender_name = sender_name or os.environ.get("SMTP_FROM_NAME", BRAND_NAME)
     mode = os.environ.get("SMTP_SECURITY", "starttls").strip().lower()
 
     if mode not in ("none", "starttls", "ssl"):
@@ -61,6 +64,8 @@ def send_email(*, to_email: str, subject: str, text_body: str) -> None:
     msg["From"] = formataddr((sender_name, sender))
     msg["To"] = to_email
     msg["Subject"] = subject
+    if reply_to:
+        msg["Reply-To"] = reply_to
     msg.set_content(text_body)
 
     try:

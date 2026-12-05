@@ -2577,6 +2577,20 @@
                 "type": "integer"
               }
             }
+          },
+          "notifications": {
+            "type": "object",
+            "description": "AGENDA-NOTIF-01",
+            "properties": {
+              "mail": {
+                "type": "boolean",
+                "description": "Se enviará confirmación por correo"
+              },
+              "whatsapp": {
+                "type": "boolean",
+                "description": "Se ofrece aceptar avisos por WhatsApp"
+              }
+            }
           }
         }
       },
@@ -2754,6 +2768,21 @@
                 "type": "string",
                 "format": "date-time",
                 "nullable": true
+              }
+            }
+          },
+          "notifications": {
+            "type": "object",
+            "description": "AGENDA-NOTIF-01",
+            "properties": {
+              "mail": {
+                "type": "boolean"
+              },
+              "whatsapp_available": {
+                "type": "boolean"
+              },
+              "whatsapp_opt_in": {
+                "type": "boolean"
               }
             }
           }
@@ -3022,6 +3051,122 @@
             "format": "date-time"
           },
           "last_checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "AgendaNotificationSettings": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "email_enabled": {
+                "type": "boolean",
+                "description": "Confirmaciones, cambios, cancelaciones y recordatorios por correo (por defecto encendido)"
+              },
+              "remind_24h": {
+                "type": "boolean",
+                "description": "Recordatorio 24 h antes (por defecto encendido)"
+              },
+              "remind_2h": {
+                "type": "boolean",
+                "description": "Recordatorio 2 h antes (por defecto apagado)"
+              },
+              "whatsapp_enabled": {
+                "type": "boolean",
+                "description": "Avisos por WhatsApp a clientes que lo acepten (requiere `whatsapp_available`)"
+              },
+              "extra_message": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 300,
+                "description": "Texto adicional en confirmaciones y recordatorios"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "email_available": {
+                "type": "boolean",
+                "description": "SMTP configurado en el servidor"
+              },
+              "whatsapp_available": {
+                "type": "boolean",
+                "description": "Bandera `agenda.whatsapp` y adaptador configurado"
+              },
+              "links_available": {
+                "type": "boolean",
+                "description": "`AGENDA_LINK_KEYS` configuradas: los avisos incluyen el enlace privado"
+              }
+            }
+          }
+        ]
+      },
+      "AgendaNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "created",
+              "confirmed",
+              "rescheduled",
+              "canceled",
+              "hold_expired",
+              "reminder_24h",
+              "reminder_2h",
+              "summary"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "whatsapp"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "sending",
+              "sent",
+              "failed",
+              "skipped"
+            ]
+          },
+          "skip_reason": {
+            "type": "string",
+            "nullable": true,
+            "description": "`no_recipient`, `no_consent`, `disabled`, `appointment_changed`, `appointment_past`, `already_informed`"
+          },
+          "recipient": {
+            "type": "string",
+            "nullable": true,
+            "description": "Enmascarado"
+          },
+          "subject": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "requested_by": {
+            "type": "integer",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sent_at": {
             "type": "string",
             "format": "date-time",
             "nullable": true
@@ -14711,7 +14856,7 @@
           "EasiAcc Agenda (público)"
         ],
         "summary": "Reservar en línea",
-        "description": "Crea la cita (`pending_confirmation`, o `confirmed` si la empresa confirma automáticamente y el servicio no pide anticipo) con el mismo bloqueo transaccional del panel. Liga la cita a un cliente existente por correo o teléfono sin exponerlo. Devuelve el token privado una sola vez. Acepta `Idempotency-Key`. Sin autenticación; respuestas con `Cache-Control: no-store`. AGENDA-PAYMENTS-01: si la página cobra anticipo en línea, la cita queda `pending_payment` (apartada `deposit_hold_minutes`) y `booking.payment.checkout_url` lleva al Checkout Pro de la empresa.",
+        "description": "Crea la cita (`pending_confirmation`, o `confirmed` si la empresa confirma automáticamente y el servicio no pide anticipo) con el mismo bloqueo transaccional del panel. Liga la cita a un cliente existente por correo o teléfono sin exponerlo. Devuelve el token privado una sola vez. Acepta `Idempotency-Key`. Sin autenticación; respuestas con `Cache-Control: no-store`. AGENDA-PAYMENTS-01: si la página cobra anticipo en línea, la cita queda `pending_payment` (apartada `deposit_hold_minutes`) y `booking.payment.checkout_url` lleva al Checkout Pro de la empresa. AGENDA-NOTIF-01: encola la confirmación por correo (y WhatsApp si el cliente lo aceptó).",
         "security": [],
         "responses": {
           "429": {
@@ -14831,6 +14976,10 @@
                       true
                     ],
                     "description": "AGENDA-PUBLIC-02: acepta el aviso de privacidad y la política del negocio"
+                  },
+                  "whatsapp_opt_in": {
+                    "type": "boolean",
+                    "description": "AGENDA-NOTIF-01: el cliente acepta avisos por WhatsApp (se ignora si no se ofrece; nunca premarcado)"
                   }
                 }
               }
@@ -15784,6 +15933,294 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/agenda/notification-settings": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Configuración de avisos a clientes",
+        "description": "AGENDA-NOTIF-01. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Configuración",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaNotificationSettings"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "patch": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Actualizar avisos a clientes",
+        "description": "AGENDA-NOTIF-01. Permiso `agenda.settings.manage`; auditado sin el texto del mensaje.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "409": {
+            "description": "`whatsapp_unavailable`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_field`, `field_too_long`"
+          },
+          "200": {
+            "description": "Configuración",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaNotificationSettings"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email_enabled": {
+                    "type": "boolean",
+                    "description": "Confirmaciones, cambios, cancelaciones y recordatorios por correo (por defecto encendido)"
+                  },
+                  "remind_24h": {
+                    "type": "boolean",
+                    "description": "Recordatorio 24 h antes (por defecto encendido)"
+                  },
+                  "remind_2h": {
+                    "type": "boolean",
+                    "description": "Recordatorio 2 h antes (por defecto apagado)"
+                  },
+                  "whatsapp_enabled": {
+                    "type": "boolean",
+                    "description": "Avisos por WhatsApp a clientes que lo acepten (requiere `whatsapp_available`)"
+                  },
+                  "extra_message": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 300,
+                    "description": "Texto adicional en confirmaciones y recordatorios"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/notifications": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Avisos de una cita",
+        "description": "AGENDA-NOTIF-01. Permiso `agenda.read`. Destinatario enmascarado; sin el cuerpo del mensaje.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "200": {
+            "description": "Avisos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaNotification"
+                      }
+                    },
+                    "settings": {
+                      "$ref": "#/components/schemas/AgendaNotificationSettings"
+                    },
+                    "whatsapp_opt_in": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/notifications/resend": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reenviar datos de la cita al cliente",
+        "description": "AGENDA-NOTIF-01. Permiso `agenda.update`. Encola un aviso «summary» por canal activo (máximo 3 al día por cita); lo envía el cron.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "409": {
+            "description": "`appointment_not_active`, `notifications_disabled`"
+          },
+          "429": {
+            "description": "`resend_limit_reached` (con `limit`)"
+          },
+          "202": {
+            "description": "Encolado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notifications": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaNotification"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "appointment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/agenda/manage/notifications": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Aceptar o retirar avisos por WhatsApp de mi cita",
+        "description": "AGENDA-NOTIF-01: `{\"token\": …, \"whatsapp\": bool}`. Sin autenticación; `Cache-Control: no-store`; auditado.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "409": {
+            "description": "`whatsapp_unavailable`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_field`"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicBooking"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "whatsapp"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  },
+                  "whatsapp": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

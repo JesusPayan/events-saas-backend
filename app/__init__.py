@@ -220,6 +220,12 @@ def create_app(config_override=None):
                  'PAYMENTS_TOKEN_KEYS'):
         app.config[name] = os.getenv(name, '')
     app.config['MP_CONNECT_USE_PKCE'] = os.getenv('MP_CONNECT_USE_PKCE', '1').lower() in ('1', 'true', 'yes')
+    # AGENDA-NOTIF-01: llaves Fernet del enlace privado de las citas (para incluirlo en avisos) y adaptador de WhatsApp
+    # (disabled | memory | console | cloud_api). Sin llaves, los avisos no llevan enlace.
+    for name in ('AGENDA_LINK_KEYS', 'AGENDA_WHATSAPP_TOKEN', 'AGENDA_WHATSAPP_PHONE_NUMBER_ID'):
+        app.config[name] = os.getenv(name, '')
+    app.config['AGENDA_WHATSAPP_BACKEND'] = os.getenv('AGENDA_WHATSAPP_BACKEND', 'disabled').strip().lower()
+    app.config['AGENDA_WHATSAPP_API_VERSION'] = os.getenv('AGENDA_WHATSAPP_API_VERSION', 'v21.0')
 
     # Operadores globales de la plataforma (IDs de usuario separados por coma).
     app.config['BILLING_OPERATOR_USER_IDS'] = _parse_id_list(
@@ -395,6 +401,8 @@ def create_app(config_override=None):
     app.register_blueprint(agenda_public_bp, url_prefix='/api/v1')
     from app.api.agenda_payments import bp as agenda_payments_bp  # AGENDA-PAYMENTS-01
     app.register_blueprint(agenda_payments_bp, url_prefix='/api/v1')
+    from app.api.agenda_notifications import bp as agenda_notifications_bp  # AGENDA-NOTIF-01
+    app.register_blueprint(agenda_notifications_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli

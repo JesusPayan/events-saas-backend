@@ -70,8 +70,13 @@ class AgendaAppointment(db.Model):
     # AGENDA-CALENDAR-02: cita que forma parte de una serie recurrente (nulo = cita suelta).
     series_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointment_series.id"), nullable=True)
     # AGENDA-PUBLIC-01: SHA-256 del enlace privado que recibe el cliente para consultar, cancelar o reprogramar su cita
-    # en el portal. Solo se guarda el hash; el enlace no se puede reconstruir desde la base.
+    # en el portal. Se busca por el hash; el enlace no se puede reconstruir desde la base.
     public_token_hash = db.Column(db.String(64), nullable=True, unique=True)
+    # AGENDA-NOTIF-01: el mismo enlace cifrado (Fernet, ``AGENDA_LINK_KEYS``) para incluirlo en los avisos que se envían
+    # después (confirmación, recordatorios). Sin llaves configuradas queda nulo y los avisos no llevan enlace.
+    public_token_enc = db.Column(db.Text, nullable=True)
+    # AGENDA-NOTIF-01: el cliente aceptó recibir avisos de esta cita por WhatsApp (nulo = no; se puede retirar).
+    whatsapp_opt_in_at = db.Column(db.DateTime, nullable=True)
     # AGENDA-PUBLIC-02: versión de aviso de privacidad y política aceptada al reservar en línea, y cuándo.
     policy_version_id = db.Column(db.BigInteger, db.ForeignKey("agenda_policy_versions.id"), nullable=True)
     consent_at = db.Column(db.DateTime, nullable=True)

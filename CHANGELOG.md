@@ -80,6 +80,19 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   `POST /public/agenda/manage/pay`; notificación en `/payments/mercadopago/webhook/agenda/{public_id}`. Todo el cobro
   en línea sigue detrás de la bandera `payments.mercadopago_connect` (**apagada**). Ver
   `docs/agenda/AGENDA-PAYMENTS-01.md`.
+- **Avisos de citas al cliente** (AGENDA-NOTIF-01, Sprint 11): correo transaccional al cliente al reservar, al
+  confirmar el negocio, al cambiar de horario, al cancelar y al vencer un apartado, y recordatorios 24 h y 2 h antes
+  (cron `flask agenda notifications`, sugerido cada 5 min). Cola `agenda_notifications` con clave única por aviso,
+  texto generado al enviar con el estado vigente (los avisos desactualizados se omiten con motivo), reintentos con
+  espera creciente y enlace privado de la cita cifrado (`AGENDA_LINK_KEYS`). Configuración por empresa
+  (`GET|PATCH /agenda/notification-settings`), historial por cita y reenvío de datos con límite diario
+  (`/agenda/appointments/{id}/notifications[/resend]`). WhatsApp con plantillas de Cloud API de Meta detrás de la
+  bandera `agenda.whatsapp` (**apagada**) y `AGENDA_WHATSAPP_BACKEND` (`disabled` por defecto), solo con
+  consentimiento del cliente en el portal (`whatsapp_opt_in`, revocable con `POST /public/agenda/manage/notifications`).
+  `email_service.send_email` acepta `sender_name` y `reply_to` opcionales. Ver `docs/agenda/AGENDA-NOTIF-01.md`.
+- Migración aditiva `c29000000001`: tablas `agenda_notification_settings` y `agenda_notifications`; columnas
+  `public_token_enc` y `whatsapp_opt_in_at` en `agenda_appointments`. Variables nuevas: `AGENDA_LINK_KEYS`,
+  `AGENDA_WHATSAPP_BACKEND`, `AGENDA_WHATSAPP_TOKEN`, `AGENDA_WHATSAPP_PHONE_NUMBER_ID`, `AGENDA_WHATSAPP_API_VERSION`.
 - Migración aditiva `c28000000001`: tablas `agenda_appointment_payments`, `agenda_payment_refunds` y
   `agenda_payment_links`; columnas `online_deposits` y `deposit_hold_minutes` en `agenda_booking_pages`.
 - **Políticas de cancelación y aviso de privacidad del negocio** (AGENDA-PUBLIC-02, Sprint 9): en la página de

@@ -189,6 +189,9 @@ def _history(appointment, event, to_status, actor_id, *, from_status=None, reaso
     db.session.add(AgendaAppointmentHistory(
         tenant_id=appointment.tenant_id, appointment_id=appointment.id, event=event, from_status=from_status,
         to_status=to_status, reason=reason, details=details, changed_by=actor_id))
+    # AGENDA-NOTIF-01: todo cambio de la cita pasa por aquí; se encola el aviso al cliente en la misma transacción.
+    from app.services.agenda_notification_service import on_history
+    on_history(appointment, event, from_status, to_status, details)
 
 
 def _set_resources(appointment, resources):
