@@ -37,6 +37,8 @@ from app.models.contract_payment import ContractPayment
 from app.models.event import Event
 from app.models.finance import FinanceExpense, FinanceExpenseRevision, utc_now
 from app.models.mercadopago import MPCheckout, MPPayment
+from app.models.agenda_booking import AgendaAppointmentItem
+from app.models.agenda_payments import AgendaAppointmentPayment, AgendaPaymentRefund
 
 CURRENCIES = ("MXN", "USD")
 REVERSED = ("refunded", "charged_back")
@@ -74,7 +76,14 @@ DERIVED_CATEGORIES = {
     "suscripcion_easiacc": "Suscripción EasiAcc",
     "reembolso": "Reembolso",
     "contracargo": "Contracargo",
+    # AGENDA-DASH-01: cobros de citas de EasiAcc Agenda.
+    "cita_anticipo": "Anticipo de cita (Agenda)",
+    "cita_pago": "Pago de cita (Agenda)",
+    "reembolso_cita": "Reembolso de cita (Agenda)",
 }
+AGENDA_RECEIVED = ("confirmed", "refunded")  # cobros recibidos (un reembolso total no borra el ingreso)
+AGENDA_METHODS = {"cash": "efectivo", "card": "tarjeta", "transfer": "transferencia", "other": "otro",
+                  "mercadopago": "Mercado Pago"}
 TYPES = ("income", "expense", "refund")
 
 
@@ -294,6 +303,72 @@ def _client_payment_rows(tenant_id, filters, zone):
     return out
 
 
+def _agenda_service_names(appointment_ids):
+    ids = sorted(set(appointment_ids))
+    if not ids:
+        return {}
+    return dict(db.session.execute(select(AgendaAppointmentItem.appointment_id, AgendaAppointmentItem.service_name)
+                                   .where(AgendaAppointmentItem.appointment_id.in_(ids))).all())
+
+
+def _agenda_rows(tenant_id, filters, zone):
+    """AGENDA-DASH-01: cobros de citas recibidos (por fecha de pago) y sus reembolsos (por fecha de reembolso).
+
+    Los cobros por revisar (``pending``) y los anulados no son movimientos. No pertenecen a un evento.
+    """
+    if filters.get("event_id"):
+        return []
+    lo, hi = _utc_bounds(filters["from"], filters["to"], zone)
+    out = []
+    if filters["type"] in (None, "income"):
+        query = select(AgendaAppointmentPayment).where(
+            AgendaAppointmentPayment.tenant_id == tenant_id, AgendaAppointmentPayment.status.in_(AGENDA_RECEIVED),
+            AgendaAppointmentPayment.paid_at >= lo, AgendaAppointmentPayment.paid_at < hi)
+        if filters["currency"]:
+            query = query.where(AgendaAppointmentPayment.currency == filters["currency"])
+        payments = db.session.scalars(query).all()
+        names = _agenda_service_names([p.appointment_id for p in payments])
+        for p in payments:
+            category = "cita_anticipo" if p.kind == "deposit" else "cita_pago"
+            if not _wanted(filters, "income", category, p.currency):
+                continue
+            service = names.get(p.appointment_id)
+            out.append(_movement(
+                source="agenda_payment", source_id=p.id, kind="income", direction="in",
+                when_local=_local_date(p.paid_at, zone), when_utc=p.paid_at, amount=p.amount, currency=p.currency,
+                category=category, description=f"{DERIVED_CATEGORIES[category]}"
+                + (f" · {service}" if service else "") + f" · {AGENDA_METHODS.get(p.method, p.method)}",
+                reference=p.reference, payment_method=p.method, provider_payment_id=p.provider_payment_id,
+                provider="mercadopago" if p.method == "mercadopago" else None,
+                appointment={"id": p.appointment_id, "service_name": service}, editable=False))
+    if filters["type"] in (None, "refund"):
+        query = select(AgendaPaymentRefund, AgendaAppointmentPayment).join(
+            AgendaAppointmentPayment, AgendaAppointmentPayment.id == AgendaPaymentRefund.payment_id).where(
+            AgendaPaymentRefund.tenant_id == tenant_id, AgendaAppointmentPayment.status != "cancelled",
+            AgendaPaymentRefund.created_at >= lo, AgendaPaymentRefund.created_at < hi)
+        if filters["currency"]:
+            query = query.where(AgendaAppointmentPayment.currency == filters["currency"])
+        rows = db.session.execute(query).all()
+        names = _agenda_service_names([p.appointment_id for _, p in rows])
+        for r, p in rows:
+            if not _wanted(filters, "refund", "reembolso_cita", p.currency):
+                continue
+            service = names.get(p.appointment_id)
+            out.append(_movement(
+                source="agenda_refund", source_id=r.id, kind="refund", direction="out",
+                when_local=_local_date(r.created_at, zone), when_utc=r.created_at, amount=r.amount,
+                currency=p.currency, category="reembolso_cita",
+                description=DERIVED_CATEGORIES["reembolso_cita"] + (f" · {service}" if service else ""),
+                original={"source": "agenda_payment", "source_id": p.id, "provider_payment_id": p.provider_payment_id},
+                appointment={"id": p.appointment_id, "service_name": service}, editable=False))
+    return out
+
+
+def _has_agenda_payments(tenant_id):
+    return db.session.scalar(select(AgendaAppointmentPayment.id).where(
+        AgendaAppointmentPayment.tenant_id == tenant_id).limit(1)) is not None
+
+
 def _sort_key(row):
     return (row["effective_date"], row["effective_at"] or "", row["id"])
 
@@ -324,6 +399,7 @@ def platform_movements(filters):
 def tenant_movements(tenant_id, filters):
     zone = tenant_zone(tenant_id)
     rows = _client_payment_rows(tenant_id, filters, zone)
+    rows += _agenda_rows(tenant_id, filters, zone)
     if not filters.get("event_id"):
         rows += _mp_rows(filters, zone, tenant_id=tenant_id, perspective="tenant")
     rows += _expense_rows("tenant", tenant_id, filters, zone)
@@ -354,13 +430,23 @@ def platform_notes():
 def tenant_notes(tenant_id):
     first = db.session.scalar(select(func.min(func.coalesce(ContractPayment.paid_at, ContractPayment.confirmed_at)))
                               .where(ContractPayment.tenant_id == tenant_id, ContractPayment.status == "confirmed"))
-    return {
+    notes = {
         "metric": "Flujo neto registrado (no es utilidad contable).",
         "income_source": "Pagos de contratos confirmados por tu empresa.",
         "available_since": first.date().isoformat() if first else None,
         "undated_reversals": _undated_reversals(tenant_id),
         "client_refunds": "El sistema todavía no registra devoluciones a clientes.",
     }
+    if _has_agenda_payments(tenant_id):  # AGENDA-DASH-01
+        agenda_first = db.session.scalar(select(func.min(AgendaAppointmentPayment.paid_at)).where(
+            AgendaAppointmentPayment.tenant_id == tenant_id, AgendaAppointmentPayment.status.in_(AGENDA_RECEIVED)))
+        if agenda_first and (first is None or agenda_first < first):
+            notes["available_since"] = agenda_first.date().isoformat()
+        notes["income_source"] = ("Pagos de contratos confirmados por tu empresa y cobros de citas de EasiAcc Agenda "
+                                  "(los cobros por revisar no se incluyen).")
+        notes["client_refunds"] = ("Las devoluciones de cobros de citas se registran; las devoluciones de pagos de "
+                                   "contratos todavía no.")
+    return notes
 
 
 def tenant_receivables(tenant_id):
@@ -560,7 +646,8 @@ def expense_history(expense):
 def options(scope):
     categories = PLATFORM_EXPENSE_CATEGORIES if scope == "platform" else TENANT_EXPENSE_CATEGORIES
     derived = ("suscripcion", "reembolso", "contracargo") if scope == "platform" else \
-        ("anticipo", "abono", "suscripcion_easiacc", "reembolso", "contracargo")
+        ("anticipo", "abono", "cita_anticipo", "cita_pago", "suscripcion_easiacc", "reembolso", "reembolso_cita",
+         "contracargo")
     return {
         "currencies": list(CURRENCIES),
         "expense_categories": [{"code": k, "name": v} for k, v in categories.items()],
@@ -581,6 +668,7 @@ _TYPE_LABELS = {"income": "Ingreso", "expense": "Egreso", "refund": "Reembolso"}
 def csv_rows(rows, *, scope):
     for r in rows:
         ref = (r.get("tenant") or {}).get("name") if scope == "platform" else \
-            ((r.get("contract") or {}).get("number") or (r.get("event") or {}).get("name"))
+            ((r.get("contract") or {}).get("number") or (r.get("event") or {}).get("name")
+             or (f"Cita {r['appointment']['id']}" if r.get("appointment") else None))
         yield {**r, "type_label": _TYPE_LABELS[r["type"]], "ref": ref,
                "signed_amount": r["amount"] if r["direction"] == "in" else "-" + r["amount"]}

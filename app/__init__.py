@@ -403,6 +403,8 @@ def create_app(config_override=None):
     app.register_blueprint(agenda_payments_bp, url_prefix='/api/v1')
     from app.api.agenda_notifications import bp as agenda_notifications_bp  # AGENDA-NOTIF-01
     app.register_blueprint(agenda_notifications_bp, url_prefix='/api/v1')
+    from app.api.agenda_reports import bp as agenda_reports_bp  # AGENDA-DASH-01
+    app.register_blueprint(agenda_reports_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli
