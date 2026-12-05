@@ -6,8 +6,11 @@ Panel (con sesión, ``X-Tenant-ID``):
 
 Público (sin sesión; la empresa se resuelve solo por el slug):
 - ``GET /public/agenda/<slug>`` (+ ``/availability``) y ``POST /public/agenda/<slug>/bookings``.
-- ``POST /public/agenda/manage/view|availability|cancel|reschedule`` con ``{"token": …}`` en el cuerpo (el token
+- ``POST /public/agenda/manage/view|availability|cancel|reschedule|pay`` con ``{"token": …}`` en el cuerpo (el token
   nunca va en la URL de la API; en la del frontend va en el ``#fragmento``).
+
+AGENDA-PAYMENTS-01: con anticipo en línea la reserva queda apartada (``pending_payment``) y la respuesta trae
+``booking.payment.checkout_url`` (Checkout Pro de la empresa); ``/manage/pay`` crea o devuelve el enlace vigente.
 
 Las reservas públicas exigen token de formulario firmado (tiempo mínimo de llenado), Turnstile (si está configurado),
 campo trampa vacío y límites de frecuencia por IP y por página. Aceptan ``Idempotency-Key``.
@@ -20,8 +23,10 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy.exc import OperationalError
 
 from app.extensions import db, limiter
+from app.models.agenda_booking import AgendaAppointment
 from app.security import tenant_permission
 from app.services import agenda_booking_service as booking
+from app.services import agenda_payment_service as payments
 from app.services import agenda_public_service as portal
 from app.services.api_idempotency import acquire_idempotency, complete_idempotency
 from app.services.branch_service import BranchError
@@ -181,7 +186,24 @@ def public_book(slug):
         return _error(exc)
     except OperationalError:
         return _busy()
+    if appointment.status == "pending_payment":
+        payload = _with_payment_link(appointment.id, tenant, payload)
     return jsonify(payload), 201, NO_STORE
+
+
+def _with_payment_link(appointment_id, tenant, payload):
+    """Crea el enlace de pago del anticipo después de confirmar la reserva (la llamada a Mercado Pago nunca se hace
+    con los bloqueos de la reserva). Si falla, la cita queda apartada y el cliente puede pagar desde «Mi cita»."""
+    try:
+        payments.ensure_link(appointment_id)
+    except BranchError as exc:
+        db.session.rollback()
+        current_app.logger.warning("No se pudo crear el enlace de pago de la cita %s: %s", appointment_id, exc.code)
+        return payload
+    appointment = db.session.get(AgendaAppointment, appointment_id)
+    data = {**payload, "booking": portal.serialize_public(appointment, tenant)}
+    db.session.rollback()
+    return data
 
 
 def _token_body(allowed):
@@ -247,4 +269,22 @@ def manage_reschedule():
         return _error(exc)
     except OperationalError:
         return _busy()
+    return jsonify(data), 200, NO_STORE
+
+
+@bp.post("/public/agenda/manage/pay")
+@limiter.limit(_write_limit)
+def manage_pay():
+    """AGENDA-PAYMENTS-01: enlace vigente para pagar el anticipo de una cita apartada (lo crea si hace falta)."""
+    try:
+        token, _ = _token_body(set())
+        appointment, tenant = portal.by_token(token)
+        appointment_id = appointment.id
+        db.session.rollback()
+        payments.ensure_link(appointment_id)
+        appointment, tenant = portal.by_token(token)
+        data = portal.serialize_public(appointment, tenant)
+        db.session.rollback()
+    except BranchError as exc:
+        return _error(exc)
     return jsonify(data), 200, NO_STORE

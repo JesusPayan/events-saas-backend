@@ -70,6 +70,18 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   Turnstile opcional y límites por IP y por página. Enlace privado de la cita (token aleatorio; solo se guarda su
   SHA-256) para ver, cancelar y reprogramar hasta la anticipación mínima. Nuevo origen de cita `portal`. Todo detrás
   de `suite.agenda` (apagada). Ver `docs/agenda/AGENDA-PUBLIC-01.md`.
+- **Cobros de citas** (AGENDA-PAYMENTS-01, Sprint 10): cobros manuales por cita (efectivo, tarjeta en terminal,
+  transferencia, otro; anticipo o pago, sin exceder el saldo), anular registros equivocados con motivo, reembolsos
+  totales o parciales (manuales o por la API de Mercado Pago con el token de la empresa), anticipo en línea desde el
+  portal (cita `pending_payment` apartada `deposit_hold_minutes`, Checkout Pro de la empresa, confirmación solo al
+  consultar el pago en la API; pago tardío o monto distinto quedan para revisión sin revivir el horario), conciliación
+  (`POST /agenda/payment-links/{id}/sync` y `flask agenda reconcile-payments`) y corte de caja (`GET /agenda/payments`,
+  totales por moneda y forma de pago). Resumen `payments` en el detalle de la cita y `booking.payment` en el portal;
+  `POST /public/agenda/manage/pay`; notificación en `/payments/mercadopago/webhook/agenda/{public_id}`. Todo el cobro
+  en línea sigue detrás de la bandera `payments.mercadopago_connect` (**apagada**). Ver
+  `docs/agenda/AGENDA-PAYMENTS-01.md`.
+- Migración aditiva `c28000000001`: tablas `agenda_appointment_payments`, `agenda_payment_refunds` y
+  `agenda_payment_links`; columnas `online_deposits` y `deposit_hold_minutes` en `agenda_booking_pages`.
 - **Políticas de cancelación y aviso de privacidad del negocio** (AGENDA-PUBLIC-02, Sprint 9): en la página de
   reservas, aviso previo para cancelar o cambiar en línea (`cancel_notice_minutes`, por defecto la anticipación
   mínima), cambios de horario en línea por cita (`max_online_reschedules`, 0–5, por defecto 2), texto de la política y

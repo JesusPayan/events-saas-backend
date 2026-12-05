@@ -23,6 +23,7 @@ import hashlib
 import re
 import secrets
 from datetime import timedelta
+from decimal import Decimal
 
 from flask import current_app
 from urllib.parse import urlparse
@@ -43,11 +44,13 @@ from app.models.crm import Client
 from app.models.tenant import Tenant
 from app.services import agenda_availability_service as engine
 from app.services import agenda_booking_service as booking
+from app.services import agenda_payment_service as payments
 from app.services.agenda_catalog_service import CatalogError, deposit_for
 from app.services.branch_service import _EMAIL_RE, _PHONE_RE, _audit, _text, zone
 
 PAGE_FIELDS = {"slug", "enabled", "headline", "welcome_text", "auto_confirm", "show_prices",
-               "privacy_url", "privacy_text", "policy_text", "cancel_notice_minutes", "max_online_reschedules"}
+               "privacy_url", "privacy_text", "policy_text", "cancel_notice_minutes", "max_online_reschedules",
+               "online_deposits", "deposit_hold_minutes"}
 POLICY_FIELDS = ("privacy_url", "privacy_text", "policy_text", "cancel_notice_minutes", "max_online_reschedules")
 PRIVACY_TEXT_MAX = 10000
 POLICY_TEXT_MAX = 3000
@@ -63,7 +66,7 @@ SOURCE = "portal"
 RESERVED_SLUGS = frozenset({
     "api", "admin", "app", "www", "cita", "citas", "static", "assets", "login", "registro", "register", "easiacc",
     "soporte", "support", "plataforma", "platform", "demo", "ayuda", "help", "legal", "privacidad", "terminos",
-    "billing", "pagos", "status", "agenda", "reservar", "manage",
+    "billing", "pago", "pagos", "status", "agenda", "reservar", "manage",
 })
 _SLUG_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])")
 
@@ -124,6 +127,10 @@ def serialize_page(page, tenant):
         "effective_cancel_notice_minutes": cancel_notice(page, tenant.id),
         "min_advance_minutes": engine.get_settings(tenant.id)["min_advance_minutes"],
         "has_privacy_notice": has_privacy_notice(page),
+        # AGENDA-PAYMENTS-01: anticipo en línea con el Mercado Pago de la empresa (bandera de plataforma).
+        "online_deposits": bool(page and page.online_deposits),
+        "deposit_hold_minutes": page.deposit_hold_minutes if page else 30,
+        "online_payments_available": payments.online_available(tenant.id),
         "updated_at": engine._iso(page.updated_at) if page and page.updated_at else None,
     }
 
@@ -257,6 +264,13 @@ def update_page(tenant_id, actor_id, payload):
     if "max_online_reschedules" in payload:
         values["max_online_reschedules"] = _int_range(payload["max_online_reschedules"], "max_online_reschedules",
                                                       RESCHEDULE_LIMITS)
+    if "online_deposits" in payload:
+        values["online_deposits"] = _bool(payload["online_deposits"], "online_deposits")
+        if values["online_deposits"] and not payments.online_available(tenant_id):
+            raise CatalogError("online_payments_unavailable", 409, field="online_deposits")
+    if "deposit_hold_minutes" in payload:
+        values["deposit_hold_minutes"] = _int_range(payload["deposit_hold_minutes"], "deposit_hold_minutes",
+                                                    payments.HOLD_LIMITS)
     if page is None:
         page = AgendaBookingPage(tenant_id=tenant_id, slug=values.pop("slug", None) or _default_slug(tenant),
                                  enabled=False, auto_confirm=False, show_prices=True, max_online_reschedules=2)
@@ -454,7 +468,6 @@ def book(page, tenant, payload, *, now=None):
     client, created = _public_client(tenant.id, payload.get("client"))
     branch_id = engine._int_param(payload.get("branch_id"), "branch_id", required=True)
     _require_active_branch(tenant.id, branch_id)
-    # Con anticipo (cobro en línea pendiente de un sprint posterior) la empresa confirma manualmente.
     status = "confirmed" if page.auto_confirm else "pending_confirmation"
     fields = {k: v for k, v in payload.items() if k != "accept_terms"}
     appointment = booking._book(
@@ -465,11 +478,19 @@ def book(page, tenant, payload, *, now=None):
     appointment.consent_at = now
     item = db.session.scalar(select(AgendaAppointmentItem).where(
         AgendaAppointmentItem.appointment_id == appointment.id))
-    if status == "confirmed" and item is not None and item.deposit_amount and item.deposit_amount > 0:
-        appointment.status = "pending_confirmation"
-        history = db.session.scalar(select(AgendaAppointmentHistory).where(
-            AgendaAppointmentHistory.appointment_id == appointment.id))
-        history.to_status = "pending_confirmation"
+    deposit = item.deposit_amount if item is not None else None
+    if deposit and deposit > 0:
+        # AGENDA-PAYMENTS-01: con anticipo en línea la cita queda apartada (``pending_payment``) mientras el cliente
+        # paga; sin él, la empresa cobra en el negocio y confirma a mano.
+        online = payments.wants_online_deposit(page, tenant.id, deposit)
+        target = "pending_payment" if online else "pending_confirmation"
+        if appointment.status != target:
+            appointment.status = target
+            history = db.session.scalar(select(AgendaAppointmentHistory).where(
+                AgendaAppointmentHistory.appointment_id == appointment.id))
+            history.to_status = target
+        if online:
+            appointment.hold_expires_at = now + timedelta(minutes=page.deposit_hold_minutes)
     token = secrets.token_urlsafe(32)
     appointment.public_token_hash = token_hash(token)
     _audit(None, "agenda.appointment.booked_online", tenant.id, "agenda_appointment", appointment.id,
@@ -543,6 +564,7 @@ def serialize_public(appointment, tenant, *, now=None):
         "reschedules_left": _reschedules_left(appointment),
         "self_service_until": engine._iso(_deadline(appointment)),
         "policy": _public_policy(appointment),
+        "payment": payments.public_payment(appointment, now=now),
         "booking_page_slug": page.slug if page and page.enabled else None,
     }
     if show:
@@ -575,8 +597,11 @@ def cancel(token, payload, *, now=None):
     appointment.cancel_reason = reason
     booking._history(appointment, "status_changed", "canceled", None, from_status=previous, reason=reason,
                      details={"source": SOURCE})
+    payments.close_open_links(appointment.id)
     _audit(None, "agenda.appointment.canceled_online", tenant.id, "agenda_appointment", appointment.id,
            {"source": SOURCE, "from_status": previous})
+    if Decimal(payments.summary(appointment)["paid"]) > 0:
+        payments.notify_paid_cancellation(appointment)
     db.session.flush()
     return appointment, tenant
 

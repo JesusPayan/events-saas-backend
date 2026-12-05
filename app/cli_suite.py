@@ -22,4 +22,12 @@ def register_suite_cli(app):
         from app.services.agenda_booking_service import expire_holds as run
         click.echo(f"Apartados vencidos: {run()}")
 
+    @agenda.command("reconcile-payments")
+    def reconcile_payments():
+        """Revisa en Mercado Pago los anticipos en línea recientes sin pago y vence enlaces expirados (cron 10 min)."""
+        from app.services.agenda_payment_service import reconcile
+        result = reconcile()
+        click.echo(f"Enlaces revisados: {result['checked']} · con error: {result['errors']} · "
+                   f"vencidos: {result['expired']}")
+
     app.cli.add_command(agenda)

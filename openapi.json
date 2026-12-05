@@ -2259,6 +2259,14 @@
                 "format": "date-time"
               }
             }
+          },
+          "payments": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgendaPaymentSummary"
+              }
+            ],
+            "description": "AGENDA-PAYMENTS-01 (solo en el detalle): precio, anticipo, cobrado y saldo"
           }
         }
       },
@@ -2478,6 +2486,20 @@
           },
           "has_privacy_notice": {
             "type": "boolean"
+          },
+          "online_deposits": {
+            "type": "boolean",
+            "description": "AGENDA-PAYMENTS-01: cobrar el anticipo en línea (Mercado Pago de la empresa)"
+          },
+          "deposit_hold_minutes": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 1440,
+            "description": "Minutos que se aparta el horario mientras se paga"
+          },
+          "online_payments_available": {
+            "type": "boolean",
+            "description": "Bandera `payments.mercadopago_connect` encendida, configurada y empresa conectada"
           }
         }
       },
@@ -2695,6 +2717,45 @@
                 "format": "date-time"
               }
             }
+          },
+          "payment": {
+            "type": "object",
+            "nullable": true,
+            "description": "AGENDA-PAYMENTS-01: anticipo de la cita (null si el servicio no lo pide)",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "paid",
+                  "review",
+                  "offline"
+                ],
+                "description": "`pending` = apartada esperando pago en línea; `offline` = se paga en el negocio"
+              },
+              "deposit_amount": {
+                "type": "string",
+                "example": "250.00",
+                "description": "Decimal con 2 decimales"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "paid": {
+                "type": "string",
+                "example": "250.00",
+                "description": "Decimal con 2 decimales"
+              },
+              "checkout_url": {
+                "type": "string",
+                "nullable": true
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              }
+            }
           }
         }
       },
@@ -2728,6 +2789,242 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AgendaPaymentSummary": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "deposit_required": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "paid": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "refunded": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "balance": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "pending_review": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "deposit_paid": {
+            "type": "boolean"
+          },
+          "fully_paid": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AgendaAppointmentPayment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "appointment_id": {
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "deposit",
+              "payment"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "cash",
+              "card",
+              "transfer",
+              "other",
+              "mercadopago"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "refunded",
+              "cancelled"
+            ],
+            "description": "`pending` = pago en línea por revisar (monto distinto)"
+          },
+          "amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "refunded_amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "net_amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider_payment_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "integer",
+            "nullable": true,
+            "description": "null = pago en línea"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelled_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancel_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "amount": {
+                  "type": "string",
+                  "example": "250.00",
+                  "description": "Decimal con 2 decimales"
+                },
+                "reason": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "manual",
+                    "mercadopago",
+                    "provider"
+                  ]
+                },
+                "created_by": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AgendaPaymentLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "appointment_id": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "checkout_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "live_mode": {
+            "type": "boolean"
+          },
+          "provider_status": {
+            "type": "string",
+            "nullable": true
+          },
+          "payment_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       }
@@ -14130,7 +14427,7 @@
             "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
           },
           "409": {
-            "description": "`slug_taken`, `slug_reserved`, `privacy_notice_required`"
+            "description": "`slug_taken`, `slug_reserved`, `privacy_notice_required`, `online_payments_unavailable`"
           },
           "422": {
             "description": "`invalid_fields`, `invalid_slug`, `invalid_boolean`, `field_too_long`, `invalid_url`, `invalid_number`, `invalid_field`"
@@ -14204,6 +14501,14 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 5
+                  },
+                  "online_deposits": {
+                    "type": "boolean"
+                  },
+                  "deposit_hold_minutes": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 1440
                   }
                 }
               }
@@ -14406,7 +14711,7 @@
           "EasiAcc Agenda (público)"
         ],
         "summary": "Reservar en línea",
-        "description": "Crea la cita (`pending_confirmation`, o `confirmed` si la empresa confirma automáticamente y el servicio no pide anticipo) con el mismo bloqueo transaccional del panel. Liga la cita a un cliente existente por correo o teléfono sin exponerlo. Devuelve el token privado una sola vez. Acepta `Idempotency-Key`. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "description": "Crea la cita (`pending_confirmation`, o `confirmed` si la empresa confirma automáticamente y el servicio no pide anticipo) con el mismo bloqueo transaccional del panel. Liga la cita a un cliente existente por correo o teléfono sin exponerlo. Devuelve el token privado una sola vez. Acepta `Idempotency-Key`. Sin autenticación; respuestas con `Cache-Control: no-store`. AGENDA-PAYMENTS-01: si la página cobra anticipo en línea, la cita queda `pending_payment` (apartada `deposit_hold_minutes`) y `booking.payment.checkout_url` lleva al Checkout Pro de la empresa.",
         "security": [],
         "responses": {
           "429": {
@@ -14823,6 +15128,662 @@
           }
         },
         "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/public/agenda/manage/pay": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Pagar el anticipo de mi cita",
+        "description": "AGENDA-PAYMENTS-01: crea o devuelve el enlace vigente de Mercado Pago para el anticipo de una cita apartada. Sin autenticación; `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "409": {
+            "description": "`payment_not_pending` (pagada, vencida o cancelada), `online_payments_unavailable`"
+          },
+          "422": {
+            "description": "`invalid_fields`"
+          },
+          "502": {
+            "description": "`payment_provider_rejected`"
+          },
+          "503": {
+            "description": "`payment_provider_unavailable`"
+          },
+          "200": {
+            "description": "Cita con `payment.checkout_url`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicBooking"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/payments": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cobros de la cita",
+        "description": "Resumen (precio, anticipo, cobrado neto de reembolsos, saldo), cobros con sus reembolsos y enlaces de pago en línea. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "200": {
+            "description": "Cobros",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "summary": {
+                      "$ref": "#/components/schemas/AgendaPaymentSummary"
+                    },
+                    "payments": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaAppointmentPayment"
+                      }
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgendaPaymentLink"
+                      }
+                    },
+                    "online_available": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Registrar cobro manual",
+        "description": "Efectivo, tarjeta en terminal, transferencia u otro; queda confirmado. `kind` por defecto: `deposit` mientras el anticipo no esté cubierto. Auditado (`agenda.payment.recorded`). Permiso `agenda.payments.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "409": {
+            "description": "`payment_exceeds_balance` (con `balance`), `appointment_expired`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_amount`, `invalid_payment_method`, `invalid_payment_kind`, `invalid_datetime`, `field_too_long`"
+          },
+          "201": {
+            "description": "Cobro registrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentPayment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount",
+                  "method"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "example": "250.00",
+                    "description": "Decimal con 2 decimales"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card",
+                      "transfer",
+                      "other"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "deposit",
+                      "payment"
+                    ]
+                  },
+                  "reference": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "paid_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Con zona horaria; por defecto ahora"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/payments/{payment_id}/cancel": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Anular registro manual",
+        "description": "Para un cobro manual capturado por error (no es un reembolso). Motivo obligatorio. Permiso `agenda.payments.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`, `payment_not_found`"
+          },
+          "409": {
+            "description": "`payment_not_cancellable`, `online_payment_not_cancellable`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_fields`"
+          },
+          "200": {
+            "description": "Cobro anulado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentPayment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/payments/{payment_id}/refund": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "payment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reembolsar cobro",
+        "description": "Total (sin `amount`) o parcial. Manual: registra la devolución hecha por fuera. Mercado Pago: pide el reembolso a la API con el token de la empresa (requiere la bandera `payments.mercadopago_connect`). Auditado. Permiso `agenda.payments.refund`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`, `payment_not_found`"
+          },
+          "409": {
+            "description": "`payment_not_refundable`, `refund_exceeds_payment` (con `refundable`), `online_refund_unavailable`, `payment_connection_invalid`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_amount`, `invalid_fields`"
+          },
+          "502": {
+            "description": "`payment_provider_rejected`"
+          },
+          "503": {
+            "description": "`payment_provider_unavailable`"
+          },
+          "200": {
+            "description": "Cobro actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAppointmentPayment"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "example": "250.00",
+                    "description": "Decimal con 2 decimales"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/payment-links/{link_id}/sync": {
+      "parameters": [
+        {
+          "name": "link_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Revisar enlace en Mercado Pago",
+        "description": "Busca los pagos del enlace (notificación perdida) y concilia reembolsos o contracargos hechos en la cuenta de la empresa. Permiso `agenda.payments.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`payment_link_not_found`"
+          },
+          "409": {
+            "description": "`not_connected`, `payment_connection_invalid`"
+          },
+          "503": {
+            "description": "`payment_provider_unavailable`"
+          },
+          "200": {
+            "description": "Enlace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPaymentLink"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/payments": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Cobros por fecha (corte de caja)",
+        "description": "Cobros por fecha de pago en hora local (de la sucursal o de la empresa), máximo 62 días; totales por moneda: recibido, reembolsado, neto, en revisión y neto por método. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`"
+          },
+          "422": {
+            "description": "`invalid_date`, `invalid_date_range`, `date_range_too_long`, `invalid_payment_method`"
+          },
+          "200": {
+            "description": "Reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "$ref": "#/components/schemas/AgendaAppointmentPayment"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "appointment_start_at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "branch_id": {
+                                "type": "integer"
+                              },
+                              "service_name": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "client_name": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "totals": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "properties": {
+                          "received": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "refunded": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "net": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "pending_review": {
+                            "type": "string",
+                            "example": "250.00",
+                            "description": "Decimal con 2 decimales"
+                          },
+                          "by_method": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string",
+                              "example": "250.00",
+                              "description": "Decimal con 2 decimales"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-MM-DD (por defecto hoy)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "YYYY-MM-DD (por defecto `from`)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "cash, card, transfer, other, mercadopago"
+          }
+        ]
+      }
+    },
+    "/api/v1/payments/mercadopago/webhook/agenda/{public_id}": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Notificación de pago de un anticipo de Agenda",
+        "description": "AGENDA-PAYMENTS-01. Público. Solo procesa `type=payment`; consulta el pago en la API con el token de la empresa y lo acepta solo si su `external_reference` coincide con el enlace. Confirma la cita solo si el apartado sigue vigente; si no, registra el pago para revisión. Valida `x-signature` si `MP_CONNECT_WEBHOOK_SECRET` está configurado.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Procesada o ignorada"
+          },
+          "400": {
+            "description": "`invalid_resource_id`"
+          },
+          "401": {
+            "description": "`invalid_signature`"
+          },
+          "404": {
+            "description": "Enlace inexistente"
+          },
+          "503": {
+            "description": "Proveedor no disponible (Mercado Pago reintenta)"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "public_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "data.id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     }
   }
