@@ -62,6 +62,16 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   datos personales) y exportación `.ics` de una cita o de un rango (`/agenda/appointments/{id}/ics`,
   `/agenda/calendar.ics`). Ver `docs/agenda/AGENDA-CALENDAR-02.md`.
 - Migración aditiva `c25000000001`: tabla `agenda_appointment_series` y columna `series_id` en `agenda_appointments`.
+- **Página pública de reservas de Agenda** (AGENDA-PUBLIC-01, Sprint 8): configuración por empresa
+  (`GET|PUT /agenda/booking-page`: slug único en la plataforma, publicar, textos, confirmación automática y mostrar
+  precios; auditado) y QR PNG/SVG; API pública sin sesión (`/public/agenda/{slug}`, `/availability`, `/bookings`) con el
+  mismo motor y el mismo bloqueo transaccional del panel (`online_only`, reglas de anticipación siempre aplicadas),
+  cliente ligado por correo o teléfono sin exponer datos, `Idempotency-Key`, token de formulario firmado, campo trampa,
+  Turnstile opcional y límites por IP y por página. Enlace privado de la cita (token aleatorio; solo se guarda su
+  SHA-256) para ver, cancelar y reprogramar hasta la anticipación mínima. Nuevo origen de cita `portal`. Todo detrás
+  de `suite.agenda` (apagada). Ver `docs/agenda/AGENDA-PUBLIC-01.md`.
+- Migración aditiva `c26000000001`: tabla `agenda_booking_pages` y columna `public_token_hash` (única) en
+  `agenda_appointments`. Variables nuevas: `AGENDA_PUBLIC_BASE_URL`, `AGENDA_PUBLIC_MIN_FILL_SECONDS`.
 - Migración aditiva `c24000000001`: tabla `agenda_calendar_blocks`.
 - Migración aditiva `c23000000001`: columnas `notes` y `cancel_reason` en `agenda_appointments`, tablas
   `agenda_appointment_items` y `agenda_appointment_history`.

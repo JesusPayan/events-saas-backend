@@ -2149,7 +2149,13 @@
             "type": "boolean"
           },
           "source": {
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "panel",
+              "walk_in",
+              "portal"
+            ],
+            "description": "Origen de la cita (AGENDA-PUBLIC-01 agrega `portal`)"
           },
           "notes": {
             "type": "string",
@@ -2382,6 +2388,205 @@
               "type": "integer"
             },
             "description": "Solo al cancelar"
+          }
+        }
+      },
+      "AgendaBookingPage": {
+        "type": "object",
+        "properties": {
+          "configured": {
+            "type": "boolean",
+            "description": "`false` mientras no se ha guardado (se sugiere un slug)"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "headline": {
+            "type": "string",
+            "nullable": true
+          },
+          "welcome_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "auto_confirm": {
+            "type": "boolean"
+          },
+          "show_prices": {
+            "type": "boolean"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "AgendaPublicPage": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string",
+            "nullable": true
+          },
+          "welcome_text": {
+            "type": "string",
+            "nullable": true
+          },
+          "show_prices": {
+            "type": "boolean"
+          },
+          "auto_confirm": {
+            "type": "boolean"
+          },
+          "min_advance_minutes": {
+            "type": "integer"
+          },
+          "max_advance_days": {
+            "type": "integer"
+          },
+          "max_days_per_query": {
+            "type": "integer"
+          },
+          "form_token": {
+            "type": "string",
+            "description": "Token firmado del formulario (vigencia 2 h, tiempo mínimo de llenado)"
+          },
+          "turnstile_site_key": {
+            "type": "string",
+            "nullable": true
+          },
+          "branches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Sucursales activas con servicios en línea y sus profesionales en línea; `price`/`price_max` y `deposit_amount`/`deposit_amount_max` (rango por precios especiales de profesionales) solo si `show_prices`."
+            }
+          }
+        }
+      },
+      "AgendaPublicBooking": {
+        "type": "object",
+        "description": "Resumen para el visitante: sin historial, notas ni datos de contacto.",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "date_local": {
+            "type": "string",
+            "format": "date"
+          },
+          "start_local": {
+            "type": "string"
+          },
+          "end_local": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "variant_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "duration_minutes": {
+            "type": "integer"
+          },
+          "service_id": {
+            "type": "integer"
+          },
+          "variant_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "branch_id": {
+            "type": "integer"
+          },
+          "professional": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "display_name": {
+                "type": "string"
+              }
+            }
+          },
+          "branch": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "phone": {
+                "type": "string",
+                "nullable": true
+              },
+              "address": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "business_name": {
+            "type": "string"
+          },
+          "client_first_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "can_cancel": {
+            "type": "boolean"
+          },
+          "can_reschedule": {
+            "type": "boolean"
+          },
+          "self_service_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Inicio − anticipación mínima"
+          },
+          "booking_page_slug": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "deposit_amount": {
+            "type": "string",
+            "example": "250.00",
+            "description": "Decimal con 2 decimales"
+          },
+          "currency": {
+            "type": "string"
           }
         }
       }
@@ -13729,6 +13934,673 @@
             "description": ""
           }
         ]
+      }
+    },
+    "/api/v1/agenda/booking-page": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Página pública de reservas",
+        "description": "Configuración de la página pública de reservas de la empresa (apagada por defecto). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "Configuración",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaBookingPage"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "put": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Configurar página pública de reservas",
+        "description": "Cambia slug (único en la plataforma), publicación, textos, confirmación automática y si se muestran precios. Auditado (`agenda.booking_page.updated`, solo nombres de campos). Permiso `agenda.settings.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "409": {
+            "description": "`slug_taken`, `slug_reserved`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_slug`, `invalid_boolean`, `field_too_long`"
+          },
+          "200": {
+            "description": "Configuración guardada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaBookingPage"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "headline": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "nullable": true
+                  },
+                  "welcome_text": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "nullable": true
+                  },
+                  "auto_confirm": {
+                    "type": "boolean"
+                  },
+                  "show_prices": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/booking-page/qr.{fmt}": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "QR de la página de reservas",
+        "description": "Código QR (PNG o SVG) con el enlace público. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`invalid_format`"
+          },
+          "200": {
+            "description": "Imagen",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "fmt",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "png",
+                "svg"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/agenda/{slug}": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Página pública de reservas",
+        "description": "Sucursales, servicios y profesionales reservables en línea, textos y `form_token`. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_page_not_found` (apagada, inexistente, empresa inactiva o sin acceso a Agenda)"
+          },
+          "200": {
+            "description": "Página",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicPage"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/agenda/{slug}/availability": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Horarios libres (público)",
+        "description": "Mismo motor que el panel con `online_only` y reglas de anticipación siempre aplicadas; sin precios si la empresa los oculta. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_page_not_found` (apagada, inexistente, empresa inactiva o sin acceso a Agenda)"
+          },
+          "409": {
+            "description": "`service_not_bookable_online`, `service_not_offered_in_branch`, `professional_not_eligible`…"
+          },
+          "422": {
+            "description": "`invalid_days`, `invalid_id`, `invalid_date`"
+          },
+          "200": {
+            "description": "Disponibilidad"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "variant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fecha local YYYY-MM-DD"
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1–7"
+          }
+        ]
+      }
+    },
+    "/api/v1/public/agenda/{slug}/bookings": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Reservar en línea",
+        "description": "Crea la cita (`pending_confirmation`, o `confirmed` si la empresa confirma automáticamente y el servicio no pide anticipo) con el mismo bloqueo transaccional del panel. Liga la cita a un cliente existente por correo o teléfono sin exponerlo. Devuelve el token privado una sola vez. Acepta `Idempotency-Key`. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`too_fast`, `rate_limited`"
+          },
+          "404": {
+            "description": "`booking_page_not_found` (apagada, inexistente, empresa inactiva o sin acceso a Agenda)"
+          },
+          "400": {
+            "description": "`form_expired`, `captcha_failed`, `invalid_request`, `invalid_idempotency_key`"
+          },
+          "409": {
+            "description": "`slot_unavailable`, `booking_busy_retry`, `service_not_bookable_online`, conflicto de idempotencia"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_field`, `client_contact_required`, `invalid_email`, `invalid_phone`, `invalid_start_at`…"
+          },
+          "201": {
+            "description": "Cita creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "booking": {
+                      "$ref": "#/components/schemas/AgendaPublicBooking"
+                    },
+                    "manage_token": {
+                      "type": "string"
+                    },
+                    "manage_url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id",
+                  "start_at",
+                  "client",
+                  "form_token"
+                ],
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "client": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "first_name",
+                      "phone",
+                      "email"
+                    ],
+                    "properties": {
+                      "first_name": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "last_name": {
+                        "type": "string",
+                        "maxLength": 150
+                      },
+                      "phone": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string",
+                        "format": "email"
+                      }
+                    }
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "form_token": {
+                    "type": "string"
+                  },
+                  "turnstile_token": {
+                    "type": "string"
+                  },
+                  "company_url": {
+                    "type": "string",
+                    "description": "Campo trampa: debe ir vacío"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/public/agenda/manage/view": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Ver mi cita",
+        "description": "Resumen de la cita del enlace privado. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "422": {
+            "description": "`invalid_fields`"
+          },
+          "200": {
+            "description": "Cita",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicBooking"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Token privado de la cita (va en el cuerpo, nunca en la URL; solo se guarda su SHA-256)"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/agenda/manage/availability": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Horarios para reprogramar",
+        "description": "Disponibilidad del mismo servicio y sucursal, ignorando la propia cita. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "409": {
+            "description": "`self_service_closed` (cita pasada, cancelada, dentro de la anticipación mínima o página apagada para reprogramar)"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_days`"
+          },
+          "200": {
+            "description": "Disponibilidad"
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Token privado de la cita (va en el cuerpo, nunca en la URL; solo se guarda su SHA-256)"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 7
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/agenda/manage/cancel": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Cancelar mi cita",
+        "description": "Cancela (motivo opcional; por defecto «Cancelada por el cliente en línea»). Queda en el historial y la auditoría. Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "409": {
+            "description": "`self_service_closed` (cita pasada, cancelada, dentro de la anticipación mínima o página apagada para reprogramar)"
+          },
+          "422": {
+            "description": "`invalid_fields`"
+          },
+          "200": {
+            "description": "Cita cancelada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicBooking"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Token privado de la cita (va en el cuerpo, nunca en la URL; solo se guarda su SHA-256)"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/public/agenda/manage/reschedule": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda (público)"
+        ],
+        "summary": "Reprogramar mi cita",
+        "description": "Mueve la cita con el mismo bloqueo y motor del panel (solo profesionales en línea). Sin autenticación; respuestas con `Cache-Control: no-store`.",
+        "security": [],
+        "responses": {
+          "429": {
+            "description": "`rate_limited`"
+          },
+          "404": {
+            "description": "`booking_not_found`"
+          },
+          "409": {
+            "description": "`self_service_closed`, `slot_unavailable`, `booking_busy_retry`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_start_at`"
+          },
+          "200": {
+            "description": "Cita reprogramada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaPublicBooking"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "token",
+                  "start_at"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Token privado de la cita (va en el cuerpo, nunca en la URL; solo se guarda su SHA-256)"
+                  },
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

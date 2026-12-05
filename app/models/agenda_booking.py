@@ -69,6 +69,9 @@ class AgendaAppointment(db.Model):
     cancel_reason = db.Column(db.String(300), nullable=True)
     # AGENDA-CALENDAR-02: cita que forma parte de una serie recurrente (nulo = cita suelta).
     series_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointment_series.id"), nullable=True)
+    # AGENDA-PUBLIC-01: SHA-256 del enlace privado que recibe el cliente para consultar, cancelar o reprogramar su cita
+    # en el portal. Solo se guarda el hash; el enlace no se puede reconstruir desde la base.
+    public_token_hash = db.Column(db.String(64), nullable=True, unique=True)
     created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
@@ -196,3 +199,22 @@ class AgendaAppointmentSeries(db.Model):
         CheckConstraint("occurrences BETWEEN 2 AND 26", name="ck_agenda_appointment_series_occurrences"),
         Index("ix_agenda_appointment_series_tenant", "tenant_id", "created_at"),
     )
+
+
+class AgendaBookingPage(db.Model):
+    """AGENDA-PUBLIC-01: página pública de reservas de la empresa (una por empresa, apagada por defecto).
+
+    ``slug`` es único en toda la plataforma (``/reservar/<slug>``). ``auto_confirm`` decide si una reserva en línea
+    entra como ``confirmed`` o ``pending_confirmation``."""
+    __tablename__ = "agenda_booking_pages"
+
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), primary_key=True)
+    slug = db.Column(db.String(60), nullable=False, unique=True)
+    enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    headline = db.Column(db.String(120), nullable=True)
+    welcome_text = db.Column(db.String(500), nullable=True)
+    auto_confirm = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    show_prices = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
+    updated_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)

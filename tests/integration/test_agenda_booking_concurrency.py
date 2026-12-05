@@ -22,7 +22,7 @@ from app.models.identity import Membership, Permission, RolePermission
 from app.models.modules import FeatureFlag
 
 PERMISSIONS = ("agenda.read", "agenda.create", "agenda.update", "agenda.branches.manage", "agenda.resources.manage",
-               "agenda.services.manage", "agenda.professionals.manage")
+               "agenda.services.manage", "agenda.professionals.manage", "agenda.settings.manage")
 PLAN_CODE = "agenda-ci-concurrency"
 DAY = "2031-03-03"
 THREADS = 6
@@ -289,3 +289,44 @@ def test_series_and_single_bookings_race_never_overbook(agenda_world, flask_app)
     assert all(body["error"] in ("slot_unavailable", "series_unavailable", "booking_busy_retry")
                for _, code, body in results if code != 201), results
     assert _count(flask_app, w) == (3 if won[0][0] == "recurring" else 1)
+
+
+def test_public_and_panel_bookings_race_never_overbook(agenda_world, flask_app):
+    """AGENDA-PUBLIC-01: 5 reservas del portal público (sin sesión) contra 1 del panel, mismo horario, ambos
+    profesionales y la única silla. Gana exactamente una; el portal usa el mismo bloqueo que el panel."""
+    import time
+    from zoneinfo import ZoneInfo
+    w = agenda_world
+    headers = w["headers"]
+    slug = f"ci-{w['suffix']}"
+    r = requests.put(f"{w['base_url']}/agenda/booking-page", json={"slug": slug, "enabled": True}, headers=headers,
+                     timeout=30)
+    assert r.status_code == 200, r.text[:300]
+    page = requests.get(f"{w['base_url']}/public/agenda/{slug}", timeout=30).json()
+    assert page["branches"], page
+    day = (datetime.now(ZoneInfo("America/Mazatlan")) + timedelta(days=3)).date().isoformat()
+    start = f"{day}T17:30:00Z"  # 10:30 en Mazatlán
+    time.sleep(3.2)  # tiempo mínimo de llenado del formulario
+    items = [("public", {"branch_id": w["branch"], "service_id": w["service"], "start_at": start,
+                         "client": {"first_name": f"Portal {i}", "phone": f"669{i:07d}",
+                                    "email": f"portal{i}-{w['suffix']}@correo.mx"},
+                         "form_token": page["form_token"]}) for i in range(5)]
+    items.append(("panel", {**_payload(w, "17:30", index=99), "start_at": start}))
+    barrier = Barrier(len(items))
+
+    def post(item):
+        kind, body = item
+        barrier.wait(timeout=10)
+        if kind == "public":
+            r = requests.post(f"{w['base_url']}/public/agenda/{slug}/bookings", json=body, timeout=60)
+        else:
+            r = requests.post(f"{w['base_url']}/agenda/appointments", json=body, headers=headers, timeout=60)
+        return kind, r.status_code, r.json()
+
+    with ThreadPoolExecutor(max_workers=len(items)) as pool:
+        results = list(pool.map(post, items))
+    assert [code for _, code, _ in results].count(201) == 1, results
+    assert all(body["error"] in ("slot_unavailable", "booking_busy_retry")
+               for _, code, body in results if code != 201), results
+    assert _count(flask_app, w) == 1
+    requests.put(f"{w['base_url']}/agenda/booking-page", json={"enabled": False}, headers=headers, timeout=30)
