@@ -224,6 +224,9 @@ class AgendaBookingPage(db.Model):
     policy_text = db.Column(db.Text, nullable=True)
     cancel_notice_minutes = db.Column(db.Integer, nullable=True)  # NULL = la anticipación mínima de reservas
     max_online_reschedules = db.Column(db.SmallInteger, nullable=False, default=2, server_default="2")
+    # AGENDA-PAYMENTS-01: cobrar el anticipo en línea (Mercado Pago de la empresa) y minutos para pagarlo.
+    online_deposits = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    deposit_hold_minutes = db.Column(db.SmallInteger, nullable=False, default=30, server_default="30")
     updated_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)

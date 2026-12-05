@@ -362,6 +362,8 @@ def serialize_appointment(a, *, detail=False, branches=None, now=None):
             # AGENDA-PUBLIC-02: qué política y aviso de privacidad aceptó el cliente al reservar en línea.
             "consent": {"policy_version_id": a.policy_version_id, "accepted_at": engine._iso(a.consent_at)}
             if a.policy_version_id else None,
+            # AGENDA-PAYMENTS-01: precio, anticipo, cobrado y saldo (el detalle de cobros está en /payments).
+            "payments": _payment_summary(a),
             "allowed_transitions": allowed_transitions(a, now),
             "can_reschedule": a.status in RESCHEDULABLE and not _hold_expired(a, _now(now)),
             "resources": [{"id": r.id, "name": r.name, "resource_type": r.resource_type}
@@ -375,6 +377,11 @@ def serialize_appointment(a, *, detail=False, branches=None, now=None):
                             .order_by(AgendaAppointmentHistory.created_at, AgendaAppointmentHistory.id))],
         })
     return data
+
+
+def _payment_summary(appointment):
+    from app.services.agenda_payment_service import summary
+    return summary(appointment)
 
 
 def list_appointments(tenant_id, *, date_from=None, date_to=None, branch_id=None, professional_id=None,
@@ -458,6 +465,8 @@ def change_status(tenant_id, appointment_id, actor_id, target, *, reason=None, n
     appointment.status = target
     if target == "canceled":
         appointment.cancel_reason = reason
+        from app.services.agenda_payment_service import close_open_links
+        close_open_links(appointment.id)  # AGENDA-PAYMENTS-01: un anticipo ya no debe cobrarse
     _history(appointment, "status_changed", target, actor_id, from_status=previous, reason=reason)
     db.session.flush()
     return appointment
