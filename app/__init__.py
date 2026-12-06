@@ -226,6 +226,14 @@ def create_app(config_override=None):
         app.config[name] = os.getenv(name, '')
     app.config['AGENDA_WHATSAPP_BACKEND'] = os.getenv('AGENDA_WHATSAPP_BACKEND', 'disabled').strip().lower()
     app.config['AGENDA_WHATSAPP_API_VERSION'] = os.getenv('AGENDA_WHATSAPP_API_VERSION', 'v21.0')
+    # CFDI-01 (AGENDA-BILLING-01): facturas de los cobros de EasiAcc. PAC pendiente (D-11): ``disabled`` | ``fake``.
+    # Los datos del emisor, la clave de producto/unidad del SAT y la política de IVA los define el contador: sin valores
+    # por defecto (sin ellos no se timbra: ``issuer_not_configured``).
+    app.config['CFDI_PROVIDER'] = os.getenv('CFDI_PROVIDER', 'disabled').strip().lower()
+    for name in ('CFDI_ISSUER_RFC', 'CFDI_ISSUER_NAME', 'CFDI_ISSUER_REGIME', 'CFDI_ISSUER_POSTAL_CODE',
+                 'CFDI_PRODUCT_KEY', 'CFDI_UNIT_KEY', 'CFDI_PRICES_INCLUDE_TAX', 'CFDI_TAX_RATE',
+                 'CFDI_PAYMENT_FORM'):
+        app.config[name] = os.getenv(name, '').strip()
 
     # Operadores globales de la plataforma (IDs de usuario separados por coma).
     app.config['BILLING_OPERATOR_USER_IDS'] = _parse_id_list(
@@ -367,6 +375,8 @@ def create_app(config_override=None):
     )
     from app.api.billing_prices_admin import bp as billing_prices_admin_bp
     app.register_blueprint(billing_prices_admin_bp, url_prefix='/api/v1')
+    from app.api.billing_plans_admin import bp as billing_plans_admin_bp  # AGENDA-BILLING-01
+    app.register_blueprint(billing_plans_admin_bp, url_prefix='/api/v1')
     # ROLES-01 / CAT-01
     from app.api.platform import bp as platform_bp
     from app.api.catalog import bp as catalog_bp
