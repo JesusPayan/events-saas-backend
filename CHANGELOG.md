@@ -87,6 +87,18 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   sucursal y profesional. Exportaciones CSV de citas y cobros (`/agenda/reports/{appointments,payments}.csv`,
   `agenda.reports.export`). **Finanzas** incluye los cobros de citas (`cita_anticipo`, `cita_pago`) y sus reembolsos
   (`reembolso_cita`) como movimientos derivados, sin copiar datos. Sin migración. Ver `docs/agenda/AGENDA-DASH-01.md`.
+- **Planes administrables y base de CFDI** (AGENDA-BILLING-01, Sprint 13; migración `c30000000001`, aditiva):
+  el dueño de la plataforma crea planes de Events o de Agenda (`/billing/admin/plans`, `platform.plans.manage`) que
+  nacen **inactivos y sin precio**, captura sus límites por producto (`agenda.access`, `agenda.branches`,
+  `agenda.professionals`; los de Events) y su primer precio; los cambios posteriores siguen por versiones (`reprice`).
+  Activar exige precio y límites; los límites no cambian si el plan tiene suscripciones. **No se siembran precios de
+  Agenda** (D-09 pendiente) y el autoservicio de Mercado Pago sigue vendiendo solo Events. **CFDI-01 (base)**: datos
+  fiscales de cada empresa (`GET|PUT /billing/fiscal-profile`, `billing.manage`; RFC, régimen y uso del CFDI validados
+  con catálogos del SAT; la bitácora no guarda valores), facturas de los pagos de suscripción verificados
+  (`billing_invoices`, `GET /billing/invoices`, `GET /billing/admin/invoices`, reintento manual) y cron
+  `flask billing cfdi-run`. Todo detrás de la bandera `billing.cfdi` (**apagada**) y del proveedor `CFDI_PROVIDER`
+  (`disabled`; `fake` solo emite folios de prueba). Sin PAC elegido (D-11) ni datos del emisor, no se timbra nada. Un
+  reembolso cancela la factura no timbrada o marca la timbrada para revisión. Ver `docs/agenda/AGENDA-BILLING-01.md`.
 - **Avisos de citas al cliente** (AGENDA-NOTIF-01, Sprint 11): correo transaccional al cliente al reservar, al
   confirmar el negocio, al cambiar de horario, al cancelar y al vencer un apartado, y recordatorios 24 h y 2 h antes
   (cron `flask agenda notifications`, sugerido cada 5 min). Cola `agenda_notifications` con clave única por aviso,

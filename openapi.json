@@ -3644,6 +3644,322 @@
             }
           }
         }
+      },
+      "FiscalProfile": {
+        "type": "object",
+        "description": "CFDI-01. Datos fiscales del receptor (la empresa).",
+        "properties": {
+          "rfc": {
+            "type": "string"
+          },
+          "legal_name": {
+            "type": "string"
+          },
+          "tax_regime": {
+            "type": "string",
+            "description": "c_RegimenFiscal"
+          },
+          "postal_code": {
+            "type": "string"
+          },
+          "cfdi_use": {
+            "type": "string",
+            "description": "c_UsoCFDI (G03, S01)"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "person_type": {
+            "type": "string",
+            "enum": [
+              "fisica",
+              "moral"
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FiscalProfileInput": {
+        "type": "object",
+        "required": [
+          "rfc",
+          "legal_name",
+          "tax_regime",
+          "postal_code",
+          "cfdi_use"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "rfc": {
+            "type": "string",
+            "maxLength": 13
+          },
+          "legal_name": {
+            "type": "string",
+            "maxLength": 254
+          },
+          "tax_regime": {
+            "type": "string",
+            "maxLength": 3
+          },
+          "postal_code": {
+            "type": "string",
+            "pattern": "^\\d{5}$"
+          },
+          "cfdi_use": {
+            "type": "string",
+            "enum": [
+              "G03",
+              "S01"
+            ]
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BillingInvoice": {
+        "type": "object",
+        "description": "CFDI-01. Factura de un pago de suscripción.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "needs_fiscal_data",
+              "stamping",
+              "stamped",
+              "failed",
+              "canceled"
+            ]
+          },
+          "status_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string",
+            "nullable": true,
+            "description": "Folio fiscal"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "description": "Folio de prueba (adaptador fake): sin validez ante el SAT"
+          },
+          "review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "stamped_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "canceled_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BillingInvoiceAdmin": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "product_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "needs_fiscal_data",
+              "stamping",
+              "stamped",
+              "failed",
+              "canceled"
+            ]
+          },
+          "status_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "uuid": {
+            "type": "string",
+            "nullable": true,
+            "description": "Folio fiscal"
+          },
+          "test_mode": {
+            "type": "boolean",
+            "description": "Folio de prueba (adaptador fake): sin validez ante el SAT"
+          },
+          "review_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "stamped_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "canceled_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tenant_id": {
+            "type": "integer"
+          },
+          "mp_payment_id": {
+            "type": "integer"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true
+          },
+          "provider_invoice_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "last_error": {
+            "type": "string",
+            "nullable": true
+          },
+          "next_attempt_at": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipient_rfc": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AdminPlan": {
+        "type": "object",
+        "description": "AGENDA-BILLING-01. Plan con precios (todas las versiones) y límites.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "product_code": {
+            "type": "string",
+            "enum": [
+              "events",
+              "agenda"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "is_free_tier": {
+            "type": "boolean"
+          },
+          "active_subscriptions": {
+            "type": "integer"
+          },
+          "total_subscriptions": {
+            "type": "integer"
+          },
+          "entitlements_locked": {
+            "type": "boolean",
+            "description": "Con suscripciones (o nivel gratuito) los límites no se cambian"
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "billing_interval": {
+                  "type": "string"
+                },
+                "amount": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "entitlements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "feature_code": {
+                  "type": "string"
+                },
+                "limit_value": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Vacío = ilimitado; 0 = no incluido"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -16942,6 +17258,751 @@
           }
         },
         "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/billing/fiscal-profile": {
+      "get": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Datos fiscales de la empresa",
+        "description": "CFDI-01. Datos fiscales, si la facturación está encendida (`billing.cfdi`) y catálogos del SAT (regímenes y usos). Permiso `billing.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": {
+                      "$ref": "#/components/schemas/FiscalProfile",
+                      "nullable": true
+                    },
+                    "invoicing_enabled": {
+                      "type": "boolean"
+                    },
+                    "catalogs": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "put": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Guardar datos fiscales",
+        "description": "CFDI-01. Valida RFC, régimen según persona física o moral, código postal y uso del CFDI. Las facturas en `needs_fiscal_data` vuelven a la cola. La bitácora solo guarda qué campos cambiaron. Permiso `billing.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `required`, `invalid_value`, `invalid_rfc`, `generic_rfc_not_supported`, `invalid_tax_regime`, `tax_regime_not_allowed_for_rfc`, `invalid_postal_code`, `invalid_cfdi_use`, `cfdi_use_not_allowed_for_regime`, `invalid_email` (con `field`)"
+          },
+          "400": {
+            "description": "`invalid_json`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": {
+                      "$ref": "#/components/schemas/FiscalProfile"
+                    },
+                    "changed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiscalProfileInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/invoices": {
+      "get": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Facturas de la empresa",
+        "description": "CFDI-01. Facturas de los cobros de suscripción de la empresa. Permiso `billing.manage`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_status`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BillingInvoice"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "pending, needs_fiscal_data, stamping, stamped, failed, canceled o review"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/admin/plans": {
+      "get": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Planes (plataforma)",
+        "description": "AGENDA-BILLING-01. Planes de Events y Agenda con precios, límites y suscripciones, más el catálogo de derechos por producto. Permiso `platform.plans.manage`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "422": {
+            "description": "`invalid_product`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdminPlan"
+                      }
+                    },
+                    "features": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "product",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "events o agenda"
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Crear plan",
+        "description": "AGENDA-BILLING-01. El plan nace inactivo, sin precio ni límites. Permiso `platform.plans.manage`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "409": {
+            "description": "`plan_code_taken`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_code`, `reserved_code`, `invalid_product`, `required`, `invalid_value`"
+          },
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "$ref": "#/components/schemas/AdminPlan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "name",
+                  "product_code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_-]{2,59}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "product_code": {
+                    "type": "string",
+                    "enum": [
+                      "events",
+                      "agenda"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/admin/plans/{plan_id}": {
+      "patch": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Editar o activar plan",
+        "description": "AGENDA-BILLING-01. Nombre, descripción y `active`. Activar exige un precio activo y límites (en Agenda, `agenda.access`). Permiso `platform.plans.manage`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "404": {
+            "description": "`plan_not_found`"
+          },
+          "409": {
+            "description": "`plan_without_price`, `plan_without_entitlements`, `plan_without_access`, `free_tier_locked`, `state_unchanged`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_value`, `required`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "$ref": "#/components/schemas/AdminPlan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/admin/plans/{plan_id}/entitlements": {
+      "put": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Límites del plan",
+        "description": "AGENDA-BILLING-01. Reemplaza los límites; deben venir todos los derechos del producto (número o vacío = ilimitado; los de tipo incluido, 0 o 1). Solo planes sin suscripciones. Permiso `platform.plans.manage`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "404": {
+            "description": "`plan_not_found`"
+          },
+          "409": {
+            "description": "`plan_in_use`, `free_tier_locked`, `plan_without_access`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `unknown_feature`, `invalid_limit`, `missing_feature` (con `field`)"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "$ref": "#/components/schemas/AdminPlan"
+                    },
+                    "changed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entitlements"
+                ],
+                "properties": {
+                  "entitlements": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/admin/plans/{plan_id}/prices": {
+      "post": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Primer precio del plan",
+        "description": "AGENDA-BILLING-01. Primer precio por moneda y periodicidad (versión 1, activo). Los cambios posteriores van por `/billing/admin/prices/{id}/reprice`. Permiso `platform.plans.manage`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "404": {
+            "description": "`plan_not_found`"
+          },
+          "409": {
+            "description": "`price_exists_use_reprice`, `free_tier_locked`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_currency`, `invalid_interval`, `invalid_amount`"
+          },
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "plan": {
+                      "$ref": "#/components/schemas/AdminPlan"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "plan_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currency",
+                  "billing_interval",
+                  "amount"
+                ],
+                "properties": {
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "MXN",
+                      "USD"
+                    ]
+                  },
+                  "billing_interval": {
+                    "type": "string",
+                    "enum": [
+                      "month",
+                      "year"
+                    ]
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^\\d{1,6}(\\.\\d{1,2})?$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/billing/admin/invoices": {
+      "get": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Facturas CFDI (plataforma)",
+        "description": "CFDI-01. Facturas de todas las empresas y estado de la configuración (bandera, PAC, datos del emisor faltantes; sin valores). Permiso `platform.billing.operate`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_status`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "total": {
+                      "type": "integer"
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BillingInvoiceAdmin"
+                      }
+                    },
+                    "status": {
+                      "type": "object",
+                      "properties": {
+                        "flag_enabled": {
+                          "type": "boolean"
+                        },
+                        "provider": {
+                          "type": "string"
+                        },
+                        "issuer_configured": {
+                          "type": "boolean"
+                        },
+                        "missing_config": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Estado o `review`"
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": ""
+          }
+        ]
+      }
+    },
+    "/api/v1/billing/admin/invoices/{invoice_id}/retry": {
+      "post": {
+        "tags": [
+          "Facturación"
+        ],
+        "summary": "Reintentar factura",
+        "description": "CFDI-01. Una factura `failed` vuelve a la cola (intentos en 0). Auditado. Permiso `platform.billing.operate`.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`"
+          },
+          "404": {
+            "description": "`invoice_not_found`"
+          },
+          "409": {
+            "description": "`invoice_not_retryable`"
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invoice": {
+                      "$ref": "#/components/schemas/BillingInvoiceAdmin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "invoice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
       }
     }
   }

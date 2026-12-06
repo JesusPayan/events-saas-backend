@@ -13,6 +13,7 @@ from app.models import agenda_catalog as _agenda_catalog  # noqa: F401  AGENDA-C
 from app.models import agenda_booking as _agenda_booking  # noqa: F401  AGENDA-BOOKING-01
 from app.models import agenda_payments as _agenda_payments  # noqa: F401  AGENDA-PAYMENTS-01
 from app.models import agenda_notifications as _agenda_notifications  # noqa: F401  AGENDA-NOTIF-01
+from app.models import cfdi as _cfdi  # noqa: F401  AGENDA-BILLING-01 / CFDI-01
 from .quote import Quote
 from .quote_item import QuoteItem
 from .quote_version import QuoteVersion

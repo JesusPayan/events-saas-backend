@@ -37,7 +37,7 @@ app/
   api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
   services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
   models/                modelos SQLAlchemy por dominio
-migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 → c23000000001 → c24000000001 → c25000000001 → c26000000001 → c27000000001 → c28000000001 → c29000000001 (head)
+migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 → c23000000001 → c24000000001 → c25000000001 → c26000000001 → c27000000001 → c28000000001 → c29000000001 → c30000000001 (head)
 scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
 tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
 docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
@@ -128,6 +128,12 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   Tablero y reportes (AGENDA-DASH-01) en `agenda_dashboard_service` + `app/api/agenda_reports.py`: todo derivado (nada
   se guarda); cobrado neto con criterio de caja igual que Finanzas; ocupación con `effective_hours` (no dupliques el
   cálculo). Finanzas (`finance_service._agenda_rows`) deriva los cobros y reembolsos de citas como movimientos.
+  Planes y CFDI (AGENDA-BILLING-01): `plan_admin_service` + `app/api/billing_plans_admin.py` (plataforma): planes nuevos
+  inactivos y sin precio; límites inmutables si el plan tiene suscripciones; primer precio por moneda/periodo y luego
+  `reprice`. **No siembres precios** (D-09). CFDI-01 base en `cfdi_service` (+ `sat_catalogs`, `cfdi_provider`): la
+  factura se encola desde `mercadopago_service` en un `SAVEPOINT` (nunca rompe el pago) solo con la bandera
+  `billing.cfdi`; timbra el cron `flask billing cfdi-run` sin bloqueos durante la llamada al PAC; datos del emisor solo
+  por entorno, sin valores por defecto (no los inventes); la bitácora de datos fiscales nunca guarda valores.
 - **Políticas decididas** (`docs/project/LAUNCH-FINDINGS-v1.4.0.md`): un reembolso o contracargo de suscripción no
   revoca el periodo pagado; solo MXN/USD, totales por moneda y sin tipo de cambio.
 
@@ -175,7 +181,7 @@ python -m pytest -q -p no:cacheprovider
   de API, infraestructura de producción, cambios mayores de arquitectura o ampliación de alcance.
 
 ## Pendientes conocidos para producción
-**CFDI de los cobros de EasiAcc (requisito de lanzamiento, CFDI-01)**, servidores en Linode + DNS en Cloudflare,
+**CFDI de los cobros de EasiAcc (requisito de lanzamiento, CFDI-01; base lista en AGENDA-BILLING-01, faltan PAC y datos del emisor)**, servidores en Linode + DNS en Cloudflare,
 Mercado Pago en producción y prueba del webhook, revisión
 legal (aviso de privacidad y términos, incluido el intercambio de datos de clientes en la red),
 respaldos con prueba de restauración, monitoreo externo, rotación de llaves SMTP, 2FA (fuera de alcance aún).

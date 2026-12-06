@@ -39,3 +39,15 @@ def register_website_cli(app):
         click.echo(f"Recordatorios de pago creados: {queue_payment_reminders()}")
 
     app.cli.add_command(payments)
+
+    # CFDI-01 (AGENDA-BILLING-01): timbra las facturas pendientes de los cobros de EasiAcc (programar cada 15 min).
+    # Sin la bandera billing.cfdi, sin PAC (CFDI_PROVIDER) o sin datos del emisor no hace nada.
+    billing = AppGroup("billing", help="Tareas de cobros de EasiAcc.")
+
+    @billing.command("cfdi-run")
+    @click.option("--limit", default=50, show_default=True, type=click.IntRange(1, 500))
+    def cfdi_run(limit):
+        from app.services.billing.cfdi_service import process_due
+        click.echo(f"Facturas CFDI: {process_due(limit=limit)}")
+
+    app.cli.add_command(billing)
