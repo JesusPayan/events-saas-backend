@@ -335,15 +335,44 @@ def _hold_expired(appointment, now):
             and appointment.hold_expires_at <= now)
 
 
-def serialize_appointment(a, *, detail=False, branches=None, now=None):
+def prefetch(rows):
+    """AGENDA-QA-01: carga por lotes lo que ``serialize_appointment`` necesita de cada cita (evita una consulta por cita).
+
+    Profesionales, clientes y sucursales quedan en el mapa de identidad de la sesión (``db.session.get`` ya no consulta)
+    y se devuelven los conceptos (primer ``AgendaAppointmentItem`` por id de cada cita) en ``items``.
+    """
+    if not rows:
+        return {"items": {}, "keep": []}
+    ids = [a.id for a in rows]
+    keep = []
+    for model, values in ((AgendaProfessional, {a.professional_id for a in rows}),
+                          (Client, {a.client_id for a in rows if a.client_id}),
+                          (Branch, {a.branch_id for a in rows})):
+        values = list(values)
+        for i in range(0, len(values), 500):
+            keep.extend(db.session.scalars(select(model).where(model.id.in_(values[i:i + 500]))).all())
+    items = {}
+    for i in range(0, len(ids), 500):
+        for item in db.session.scalars(select(AgendaAppointmentItem).where(
+                AgendaAppointmentItem.appointment_id.in_(ids[i:i + 500])).order_by(AgendaAppointmentItem.id)):
+            items.setdefault(item.appointment_id, item)
+    return {"items": items, "keep": keep}
+
+
+_NOT_LOADED = object()
+
+
+def serialize_appointment(a, *, detail=False, branches=None, now=None, preloaded=None):
     branches = branches if branches is not None else {}
     if a.branch_id not in branches:
         branches[a.branch_id] = db.session.get(Branch, a.branch_id)
     tz = zone(branches[a.branch_id].timezone)
     pro = db.session.get(AgendaProfessional, a.professional_id)
     client = db.session.get(Client, a.client_id) if a.client_id else None
-    item = db.session.scalar(select(AgendaAppointmentItem).where(AgendaAppointmentItem.appointment_id == a.id)
-                             .order_by(AgendaAppointmentItem.id))
+    item = preloaded["items"].get(a.id) if preloaded is not None else _NOT_LOADED
+    if item is _NOT_LOADED:
+        item = db.session.scalar(select(AgendaAppointmentItem).where(AgendaAppointmentItem.appointment_id == a.id)
+                                 .order_by(AgendaAppointmentItem.id))
     local = a.start_at.replace(tzinfo=UTC).astimezone(tz)
     data = {
         "id": a.id, "branch_id": a.branch_id, "timezone": branches[a.branch_id].timezone, "status": a.status,
@@ -434,8 +463,9 @@ def list_appointments(tenant_id, *, date_from=None, date_to=None, branch_id=None
         query = query.where(AgendaAppointment.status.in_(statuses))
     rows = db.session.scalars(query.order_by(AgendaAppointment.start_at, AgendaAppointment.id).limit(500)).all()
     branches = {}
+    preloaded = prefetch(rows)
     return {"from": first.isoformat(), "to": last.isoformat(), "timezone": tz_name,
-            "items": [serialize_appointment(a, branches=branches, now=now) for a in rows]}
+            "items": [serialize_appointment(a, branches=branches, now=now, preloaded=preloaded) for a in rows]}
 
 
 def search_clients(tenant_id, q, limit=20):

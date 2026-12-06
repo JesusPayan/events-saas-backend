@@ -99,6 +99,13 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   `flask billing cfdi-run`. Todo detrás de la bandera `billing.cfdi` (**apagada**) y del proveedor `CFDI_PROVIDER`
   (`disabled`; `fake` solo emite folios de prueba). Sin PAC elegido (D-11) ni datos del emisor, no se timbra nada. Un
   reembolso cancela la factura no timbrada o marca la timbrada para revisión. Ver `docs/agenda/AGENDA-BILLING-01.md`.
+- **Calidad de Agenda** (AGENDA-QA-01, Sprint 14; sin migraciones): barrido automático de seguridad de todas las
+  rutas privadas de Agenda tomado del mapa de rutas (71 método-ruta: sin sesión 401, sin Agenda 403, ids de otra
+  empresa nunca 2xx ni filtran datos), prueba de número de consultas constante en lista, calendario y corte de caja,
+  comando `flask e2e grant-agenda` para las pruebas E2E (se niega fuera de `FLASK_ENV=test` con `crm_events_test`),
+  runbook `docs/agenda/OPERACION-AGENDA.md`, tareas de Agenda y CFDI en `deploy/scripts/crontab.example`, variables
+  de Agenda en `deploy/env/backend.env.example` y `deploy/env/backend.staging.env.example` (staging preparado, sin
+  desplegar). Resultados en `docs/agenda/AGENDA-QA-01.md`.
 - **Avisos de citas al cliente** (AGENDA-NOTIF-01, Sprint 11): correo transaccional al cliente al reservar, al
   confirmar el negocio, al cambiar de horario, al cancelar y al vencer un apartado, y recordatorios 24 h y 2 h antes
   (cron `flask agenda notifications`, sugerido cada 5 min). Cola `agenda_notifications` con clave única por aviso,
@@ -142,6 +149,10 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   defecto), índice `(tenant_id, product_code, status)`, tabla `tenant_terminology` y bandera `suite.agenda`.
 
 ### Cambiado
+- **Rendimiento de Agenda** (AGENDA-QA-01): `agenda_booking_service.prefetch` carga por lotes profesionales,
+  clientes, sucursales y conceptos de las citas (antes una consulta por cita). Con ~24 mil citas en MySQL: lista de
+  30 días de 962 ms / 1,513 consultas a 50 ms / 14; corte de caja de 31 días de 3,206 ms / 5,172 a 209 ms / 23;
+  calendario de 78 a 50 consultas. Mismas respuestas (sin cambios de contrato).
 - **Contrato de `POST /public/agenda/{slug}/bookings` (AGENDA-PUBLIC-02):** ahora exige `accept_terms: true`. El
   endpoint solo existe en `development` (sin release, bandera `suite.agenda` apagada) y su único consumidor es el
   frontend, actualizado en el mismo sprint. Las páginas publicadas sin aviso de privacidad dejan de responder hasta que

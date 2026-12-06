@@ -68,6 +68,7 @@ def profile(tenant_id, client_id, *, now=None):
         favorite_pro = {"id": pid, "display_name": pro.display_name if pro else None, "count": times}
     branches = {}
     history = rows[:HISTORY_LIMIT]
+    preloaded = booking.prefetch(list(history) + list(upcoming[:1]))  # AGENDA-QA-01
     return {
         "client": _client_data(client),
         "stats": {
@@ -78,8 +79,10 @@ def profile(tenant_id, client_id, *, now=None):
             "last_visit_at": engine._iso(visits[0].start_at) if visits else None,
             "spent_by_currency": spent, "favorite_service": favorite_service, "favorite_professional": favorite_pro,
         },
-        "next_appointment": booking.serialize_appointment(upcoming[0], branches=branches, now=now) if upcoming else None,
-        "appointments": [booking.serialize_appointment(a, branches=branches, now=now) for a in history],
+        "next_appointment": booking.serialize_appointment(upcoming[0], branches=branches, now=now, preloaded=preloaded)
+        if upcoming else None,
+        "appointments": [booking.serialize_appointment(a, branches=branches, now=now, preloaded=preloaded)
+                         for a in history],
         "appointments_truncated": len(rows) > HISTORY_LIMIT,
     }
 

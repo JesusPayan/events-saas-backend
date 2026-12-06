@@ -11,3 +11,10 @@
 30 3 * * 0 root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app website cleanup-media >> /var/log/eventos-web.log 2>&1
 # PAY-03: recordatorios internos de plazos de pago por vencer y vencidos (idempotente).
 10 * * * * root cd /opt/eventos/deploy && docker compose --env-file env/stack.env exec -T backend flask --app app:create_app payments reminders >> /var/log/eventos-payments.log 2>&1
+# EasiAcc Agenda (docs/agenda/OPERACION-AGENDA.md). Idempotentes; flock evita corridas encimadas. Sin la bandera
+# suite.agenda no hay citas y las tareas no hacen nada.
+* * * * * root cd /opt/eventos/deploy && flock -n /run/eventos-agenda-holds.lock docker compose --env-file env/stack.env exec -T backend flask --app app:create_app agenda expire-holds >> /var/log/eventos-agenda.log 2>&1
+*/5 * * * * root cd /opt/eventos/deploy && flock -n /run/eventos-agenda-notif.lock docker compose --env-file env/stack.env exec -T backend flask --app app:create_app agenda notifications >> /var/log/eventos-agenda.log 2>&1
+*/10 * * * * root cd /opt/eventos/deploy && flock -n /run/eventos-agenda-reconcile.lock docker compose --env-file env/stack.env exec -T backend flask --app app:create_app agenda reconcile-payments >> /var/log/eventos-agenda.log 2>&1
+# CFDI-01: timbrado de facturas de EasiAcc (sin la bandera billing.cfdi o sin PAC no hace nada).
+*/15 * * * * root cd /opt/eventos/deploy && flock -n /run/eventos-cfdi.lock docker compose --env-file env/stack.env exec -T backend flask --app app:create_app billing cfdi-run >> /var/log/eventos-billing.log 2>&1
