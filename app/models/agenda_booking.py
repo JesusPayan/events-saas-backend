@@ -255,3 +255,48 @@ class AgendaPolicyVersion(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
 
     __table_args__ = (db.UniqueConstraint("tenant_id", "content_hash", name="uq_agenda_policy_versions_hash"),)
+
+
+WAITLIST_STATUSES = ("waiting", "booked", "canceled", "expired")
+
+
+class AgendaWaitlistEntry(db.Model):
+    """AGENDA-WAITLIST-01: cliente que espera un horario que hoy no está libre.
+
+    El negocio la registra (servicio, sucursal, profesional opcional, rango de fechas y ventana de horas **locales** de
+    la sucursal) y, cuando se libera un espacio, ve qué clientes encajan y agenda desde la entrada con el mismo motor de
+    reservas (sin atajos: si el horario ya no está libre, se rechaza). ``waiting`` → ``booked`` (con la cita) /
+    ``canceled`` / ``expired`` (terminó el rango de fechas).
+    """
+    __tablename__ = "agenda_waitlist_entries"
+
+    id = db.Column(_PK, primary_key=True, autoincrement=True)
+    tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
+    branch_id = db.Column(db.BigInteger, db.ForeignKey("branches.id"), nullable=False)
+    service_id = db.Column(db.BigInteger, db.ForeignKey("agenda_services.id"), nullable=False)
+    variant_id = db.Column(db.BigInteger, db.ForeignKey("agenda_service_variants.id", ondelete="SET NULL"),
+                           nullable=True)
+    professional_id = db.Column(db.BigInteger, db.ForeignKey("agenda_professionals.id"), nullable=True)
+    client_id = db.Column(db.BigInteger, db.ForeignKey("clients.id"), nullable=False)
+    date_from = db.Column(db.Date, nullable=False)
+    date_to = db.Column(db.Date, nullable=False)
+    time_from = db.Column(db.String(5), nullable=True)  # HH:MM local; nulo = cualquier hora
+    time_to = db.Column(db.String(5), nullable=True)
+    weekdays = db.Column(db.String(7), nullable=True)  # dígitos 0 (lunes) a 6; nulo = cualquier día
+    notes = db.Column(db.String(500), nullable=True)
+    status = db.Column(db.String(10), nullable=False, default="waiting", server_default="waiting")
+    appointment_id = db.Column(db.BigInteger, db.ForeignKey("agenda_appointments.id"), nullable=True)
+    contacted_at = db.Column(db.DateTime, nullable=True)
+    contacted_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    close_reason = db.Column(db.String(300), nullable=True)
+    closed_at = db.Column(db.DateTime, nullable=True)
+    created_by = db.Column(db.BigInteger, db.ForeignKey("users.id"), nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+    __table_args__ = (
+        CheckConstraint("status IN ('waiting','booked','canceled','expired')", name="ck_agenda_waitlist_status"),
+        CheckConstraint("date_to >= date_from", name="ck_agenda_waitlist_dates"),
+        Index("ix_agenda_waitlist_tenant_status", "tenant_id", "status", "date_from"),
+        Index("ix_agenda_waitlist_client", "tenant_id", "client_id"),
+    )

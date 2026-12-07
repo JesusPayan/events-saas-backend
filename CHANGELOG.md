@@ -109,6 +109,15 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   bandera `agenda.whatsapp` (**apagada**) y `AGENDA_WHATSAPP_BACKEND` (`disabled` por defecto), solo con
   consentimiento del cliente en el portal (`whatsapp_opt_in`, revocable con `POST /public/agenda/manage/notifications`).
   `email_service.send_email` acepta `sender_name` y `reply_to` opcionales. Ver `docs/agenda/AGENDA-NOTIF-01.md`.
+- **Lista de espera de Agenda** (AGENDA-WAITLIST-01, backlog P1): el personal anota clientes que quieren un horario
+  ocupado (sucursal, servicio, profesional opcional, rango de fechas de hasta 90 días, ventana de horas en hora local
+  y días de la semana), consulta los horarios que hoy encajan (mismo motor de disponibilidad) y agenda desde la entrada
+  con `Idempotency-Key` (`booking.create_appointment`; si el horario ya no está libre la entrada sigue en espera). El
+  detalle de una cita que liberó su horario ofrece a los clientes de la lista que encajan
+  (`GET /agenda/appointments/{id}/waitlist-candidates`). Endpoints `/agenda/waitlist[/{id}[/contacted|/cancel|/matches
+  |/book]]` con `agenda.read|create|update`, auditados (`agenda.waitlist.*`). Sin avisos automáticos al cliente.
+  `flask agenda expire-holds` también vence las entradas cuyo rango ya pasó. Ver `docs/agenda/AGENDA-WAITLIST-01.md`.
+- Migración aditiva `c31000000001`: tabla `agenda_waitlist_entries`.
 - Migración aditiva `c29000000001`: tablas `agenda_notification_settings` y `agenda_notifications`; columnas
   `public_token_enc` y `whatsapp_opt_in_at` en `agenda_appointments`. Variables nuevas: `AGENDA_LINK_KEYS`,
   `AGENDA_WHATSAPP_BACKEND`, `AGENDA_WHATSAPP_TOKEN`, `AGENDA_WHATSAPP_PHONE_NUMBER_ID`, `AGENDA_WHATSAPP_API_VERSION`.
