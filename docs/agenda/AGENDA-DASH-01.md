@@ -14,7 +14,8 @@ citas y los cobros existentes; nada se guarda. Todo sigue detrás del acceso a A
 | Exportar citas y cobros a CSV (protegido contra fórmulas) | Implementado y probado |
 | Cobros y reembolsos de citas como movimientos de Finanzas (FIN-01) | Implementado y probado |
 
-**No incluido:** comisiones de profesionales (P1), reportes avanzados (P1), exportación a Excel nativo, metas o
+**No incluido:** comisiones de profesionales (P1, después en AGENDA-COMMISSIONS-01), reportes avanzados (P1),
+exportación a Excel nativo (después en AGENDA-EXPORT-01), metas o
 pronósticos, tablero de plataforma para Agenda (S13), CFDI (S13 / CFDI-01).
 
 ## Definiciones (`agenda_dashboard_service`)

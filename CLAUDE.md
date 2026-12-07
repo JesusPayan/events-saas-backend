@@ -128,7 +128,9 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   empresa y consentimiento del cliente (`whatsapp_opt_in_at`).
   Tablero y reportes (AGENDA-DASH-01) en `agenda_dashboard_service` + `app/api/agenda_reports.py`: todo derivado (nada
   se guarda); cobrado neto con criterio de caja igual que Finanzas; ocupación con `effective_hours` (no dupliques el
-  cálculo). Finanzas (`finance_service._agenda_rows`) deriva los cobros y reembolsos de citas como movimientos.
+  cálculo). Las exportaciones CSV y Excel (AGENDA-EXPORT-01) salen de las mismas funciones (`appointments_export`,
+  `payments_export`); no armes otra consulta para Excel. Finanzas (`finance_service._agenda_rows`) deriva los cobros y
+  reembolsos de citas como movimientos.
   Lista de espera (AGENDA-WAITLIST-01) en `agenda_waitlist_service` + `app/api/agenda_waitlist.py`: los horarios que
   encajan salen del motor de disponibilidad y agendar pasa por `booking.create_appointment` (nunca otra ruta de
   reserva); sin avisos automáticos al cliente; el vencimiento corre en `flask agenda expire-holds`.
@@ -164,7 +166,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **892 passed** (con AGENDA-WAITLIST-01 y AGENDA-COMMISSIONS-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **895 passed** (con AGENDA-EXPORT-01). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.

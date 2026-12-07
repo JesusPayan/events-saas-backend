@@ -4,6 +4,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
+## [Sin publicar]
+
+### Agregado
+- **AGENDA-EXPORT-01** — Exportaciones de Agenda en Excel: `GET /api/v1/agenda/reports/appointments.xlsx` y
+  `payments.xlsx`, con el mismo contenido, filtros, permiso (`agenda.reports.export`) y límite (5,000 filas) que los
+  CSV. Los importes se escriben como números con dos decimales (se pueden sumar) y el texto que empieza con `=`, `+`,
+  `-` o `@` se neutraliza. `build_excel` acepta `number_columns` opcional (sin cambio para inventario).
+
+### Pruebas
+- `tests/test_agenda_export01.py` (3). Suite completa: 895 passed.
+
 ## [1.8.0] — 2026-12-07
 
 **EasiAcc Suite y EasiAcc Agenda** (Sprints 1–14 y P1: lista de espera, comisiones). Agenda queda **apagada** con la

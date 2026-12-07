@@ -1,5 +1,6 @@
 
 from datetime import datetime, timezone
+from decimal import Decimal
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -36,12 +37,21 @@ def _safe_value(value):
     return text
 
 
-def build_excel(rows, columns, sheet_name="Reporte"):
+def _number(value):
+    """Importe como número (no como texto) para que Excel pueda sumarlo."""
+    if value is None or value == "":
+        return ""
+    return float(Decimal(str(value)))
+
+
+def build_excel(rows, columns, sheet_name="Reporte", number_columns=()):
     """
     Genera un archivo XLSX en memoria.
 
     rows: lista de diccionarios
     columns: lista de (campo, encabezado)
+
+    number_columns: campos que se escriben como número con dos decimales (opcional).
 
     Retorna bytes del archivo Excel.
     """
@@ -74,9 +84,18 @@ def build_excel(rows, columns, sheet_name="Reporte"):
 
     for row in rows:
         worksheet.append([
-            _safe_value(row.get(field))
+            _number(row.get(field)) if field in number_columns
+            else _safe_value(row.get(field))
             for field, _ in columns
         ])
+
+    for column_index, (field, _) in enumerate(columns, start=1):
+        if field in number_columns:
+            for cells in worksheet.iter_cols(
+                min_col=column_index, max_col=column_index, min_row=2,
+            ):
+                for cell in cells:
+                    cell.number_format = "#,##0.00"
 
     for column_index, (_, header) in enumerate(
         columns,

@@ -17418,6 +17418,96 @@
         "x-documentation-status": "route-confirmed-contract-confirmed"
       }
     },
+    "/api/v1/agenda/reports/appointments.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Exportar citas (Excel)",
+        "description": "AGENDA-EXPORT-01. Mismo contenido, filtros, permiso y límite que la versión CSV, en Excel (.xlsx); importes como números.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Estado de la cita"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62), `invalid_status`, `export_too_large`"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
     "/api/v1/agenda/reports/payments.csv": {
       "get": {
         "tags": [
@@ -17490,6 +17580,87 @@
               "text/csv": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/payments.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Exportar cobros de citas (Excel)",
+        "description": "AGENDA-EXPORT-01. Mismo contenido, filtros, permiso y límite que la versión CSV, en Excel (.xlsx); importes como números.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62), `export_too_large`"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
