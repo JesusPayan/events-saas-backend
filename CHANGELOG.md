@@ -7,13 +7,23 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 ## [Sin publicar]
 
 ### Agregado
+- **AGENDA-REPORTS-01** — Reportes avanzados de Agenda (`agenda.reports.read`), con los filtros y el periodo del
+  tablero:
+  - `GET /api/v1/agenda/reports/attendance`: inasistencias y cancelaciones por profesional, servicio o sucursal contra el
+    periodo anterior.
+  - `clients`: nuevos y recurrentes, retención a 30/60/90 días y clientes que dejaron de venir.
+  - `demand`: mapa de calor por día y hora local con ocupación.
+  - `revenue`: atendidas, valor, ticket promedio, cobrado neto y comisiones por profesional o servicio.
+
+  Cada uno se exporta en `.csv` y `.xlsx` (`agenda.reports.export`). Sin migraciones; el horario efectivo de los
+  profesionales sale de `_working_intervals`, que ahora comparten el tablero y la demanda.
 - **AGENDA-EXPORT-01** — Exportaciones de Agenda en Excel: `GET /api/v1/agenda/reports/appointments.xlsx` y
   `payments.xlsx`, con el mismo contenido, filtros, permiso (`agenda.reports.export`) y límite (5,000 filas) que los
   CSV. Los importes se escriben como números con dos decimales (se pueden sumar) y el texto que empieza con `=`, `+`,
   `-` o `@` se neutraliza. `build_excel` acepta `number_columns` opcional (sin cambio para inventario).
 
 ### Pruebas
-- `tests/test_agenda_export01.py` (3). Suite completa: 895 passed.
+- `tests/test_agenda_export01.py` (3) y `tests/test_agenda_reports01.py` (7). Suite completa: 902 passed.
 
 ## [1.8.0] — 2026-12-07
 

@@ -185,8 +185,11 @@ def _overlap(a_start, a_end, b_start, b_end):
     return max((min(a_end, b_end) - max(a_start, b_start)).total_seconds() / 60, 0)
 
 
-def _working(tenant_id, p, scope):
-    """Minutos de trabajo por profesional: horario efectivo (motor) − bloqueos de agenda del profesional."""
+def _working_intervals(tenant_id, p, scope):
+    """Horario efectivo (motor) de cada profesional activo en UTC y sus bloqueos de agenda: {pid: ([(ini, fin)], bloqueos)}.
+
+    Lo usan la ocupación del tablero y el mapa de demanda (AGENDA-REPORTS-01); no lo dupliques.
+    """
     query = select(AgendaProfessionalBranch.professional_id, AgendaProfessionalBranch.branch_id).join(
         AgendaProfessional, AgendaProfessional.id == AgendaProfessionalBranch.professional_id).join(
         Branch, Branch.id == AgendaProfessionalBranch.branch_id).where(
@@ -195,7 +198,7 @@ def _working(tenant_id, p, scope):
         query = query.where(AgendaProfessionalBranch.branch_id == scope["branch_id"])
     if scope["professional_id"]:
         query = query.where(AgendaProfessionalBranch.professional_id == scope["professional_id"])
-    minutes = Counter()
+    out = []
     for professional_id, branch_id in db.session.execute(query).all():
         hours = pros.effective_hours(tenant_id, professional_id, branch_id, p.first.isoformat(), p.days)
         tz = zone(hours["timezone"])
@@ -211,6 +214,14 @@ def _working(tenant_id, p, scope):
             AgendaCalendarBlock.tenant_id == tenant_id, AgendaCalendarBlock.deleted_at.is_(None),
             AgendaCalendarBlock.professional_id == professional_id,
             AgendaCalendarBlock.starts_at < intervals[-1][1], AgendaCalendarBlock.ends_at > intervals[0][0])).all()
+        out.append((professional_id, intervals, blocks))
+    return out
+
+
+def _working(tenant_id, p, scope):
+    """Minutos de trabajo por profesional: horario efectivo (motor) − bloqueos de agenda del profesional."""
+    minutes = Counter()
+    for professional_id, intervals, blocks in _working_intervals(tenant_id, p, scope):
         for start, end in intervals:
             free = (end - start).total_seconds() / 60
             free -= sum(_overlap(start, end, b_start, b_end) for b_start, b_end in blocks)
