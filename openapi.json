@@ -4047,6 +4047,157 @@
             "format": "date-time"
           }
         }
+      },
+      "AgendaCommissionRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "professional": {
+            "type": "object",
+            "nullable": true,
+            "description": "nulo = todos"
+          },
+          "service": {
+            "type": "object",
+            "nullable": true,
+            "description": "nulo = todos"
+          },
+          "rate_type": {
+            "type": "string",
+            "enum": [
+              "percent",
+              "fixed"
+            ]
+          },
+          "rate_value": {
+            "type": "string",
+            "example": "40.00"
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true,
+            "description": "solo en monto fijo (MXN o USD)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AgendaCommission": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "appointment_id": {
+            "type": "integer"
+          },
+          "professional": {
+            "type": "object"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "service_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "rate_type": {
+            "type": "string"
+          },
+          "rate_value": {
+            "type": "string"
+          },
+          "base_amount": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "settlement_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "settled"
+            ]
+          }
+        }
+      },
+      "AgendaCommissionSettlement": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "professional": {
+            "type": "object"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "total": {
+            "type": "string"
+          },
+          "items_count": {
+            "type": "integer"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "voided"
+            ]
+          },
+          "void_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "voided_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgendaCommission"
+            },
+            "description": "solo en el detalle"
+          }
+        }
       }
     },
     "parameters": {
@@ -18763,6 +18914,572 @@
           }
         },
         "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/commission-rules": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reglas de comisión",
+        "description": "Todas las reglas (activas e inactivas) con nombres de profesional y servicio. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "200": {
+            "description": "`items`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Crear regla de comisión",
+        "description": "Porcentaje del precio (0.01–100, sin moneda) o monto fijo por partida (con `currency`). Alcance por profesional y/o servicio (nulo = todos); una regla por alcance. Al completar una cita se aplica la más específica: profesional+servicio → profesional → servicio → general; un monto fijo solo aplica a partidas de su moneda. Auditado. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`professional_not_found`, `service_not_found`"
+          },
+          "409": {
+            "description": "`commission_rule_exists` (con `rule_id`)"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_rate_type`, `invalid_amount`, `invalid_percent`, `invalid_currency`, `currency_not_allowed`, `invalid_id`"
+          },
+          "201": {
+            "description": "Regla creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCommissionRule"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "professional_id": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "service_id": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "rate_type": {
+                    "type": "string",
+                    "enum": [
+                      "percent",
+                      "fixed"
+                    ]
+                  },
+                  "rate_value": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "MXN",
+                      "USD"
+                    ]
+                  }
+                },
+                "required": [
+                  "rate_type",
+                  "rate_value"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/commission-rules/{rule_id}": {
+      "patch": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Editar regla de comisión",
+        "description": "Cambia tasa, moneda o estado (`active`/`inactive`; las reglas no se borran). No cambia comisiones ya generadas. Auditado. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`commission_rule_not_found`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_status`, `invalid_rate_type`, `invalid_amount`, `invalid_percent`, `invalid_currency`, `currency_not_allowed`"
+          },
+          "200": {
+            "description": "Regla actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCommissionRule"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "rate_type": {
+                    "type": "string"
+                  },
+                  "rate_value": {
+                    "type": "string"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/commissions": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Comisiones",
+        "description": "Comisiones generadas al completar citas (congeladas: tasa, base = precio fijado al reservar, monto). `status`: `pending` (por defecto), `settled` o `all`; filtros `professional_id`, `from` y `to` (fecha local de la cita, rango máx. 366 días). Incluye `totals` por profesional y moneda. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_status`, `invalid_id`, `invalid_date`, `invalid_range`, `range_too_long`"
+          },
+          "200": {
+            "description": "`items` (máx. 500), `more` y `totals`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/commissions/sync": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Generar comisiones faltantes",
+        "description": "Genera las comisiones que falten de citas completadas en el rango (`date_from`, `date_to`, máx. 366 días) con las reglas vigentes; no duplica. Auditado. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_fields`, `required_field`, `invalid_date`, `invalid_range`, `range_too_long`"
+          },
+          "200": {
+            "description": "`created` y `appointments`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date_from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "date_to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "required": [
+                  "date_from",
+                  "date_to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/commission-settlements": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Liquidaciones de comisiones",
+        "description": "Últimas 200 liquidaciones; filtro `professional_id`. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_id`"
+          },
+          "200": {
+            "description": "`items`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Liquidar comisiones",
+        "description": "Paga todas las comisiones pendientes del profesional en la moneda hasta `date_to` (fecha local de la cita). Auditado. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`professional_not_found`"
+          },
+          "409": {
+            "description": "`nothing_to_settle`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `required_field`, `invalid_id`, `invalid_currency`, `invalid_date`, `field_too_long`"
+          },
+          "201": {
+            "description": "Liquidación creada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCommissionSettlement"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "MXN",
+                      "USD"
+                    ]
+                  },
+                  "date_to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "professional_id",
+                  "currency",
+                  "date_to"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/commission-settlements/{settlement_id}": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Detalle de liquidación",
+        "description": "Liquidación con sus comisiones (`items`). Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`commission_settlement_not_found`"
+          },
+          "200": {
+            "description": "Liquidación",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCommissionSettlement"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/commission-settlements/{settlement_id}/void": {
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Anular liquidación",
+        "description": "Exige motivo (≥ 3 caracteres); sus comisiones regresan a pendientes. Nada se borra. Auditado. Permiso `agenda.commissions.manage` (dueño y administrador).",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`commission_settlement_not_found`"
+          },
+          "409": {
+            "description": "`commission_settlement_voided`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `required_field`, `field_too_long`"
+          },
+          "200": {
+            "description": "Liquidación anulada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaCommissionSettlement"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "settlement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -417,6 +417,8 @@ def create_app(config_override=None):
     app.register_blueprint(agenda_reports_bp, url_prefix='/api/v1')
     from app.api.agenda_waitlist import bp as agenda_waitlist_bp  # AGENDA-WAITLIST-01
     app.register_blueprint(agenda_waitlist_bp, url_prefix='/api/v1')
+    from app.api.agenda_commissions import bp as agenda_commissions_bp  # AGENDA-COMMISSIONS-01
+    app.register_blueprint(agenda_commissions_bp, url_prefix='/api/v1')
     from app.cli_suite import register_suite_cli
     register_suite_cli(app)
     from app.cli_website import register_website_cli
