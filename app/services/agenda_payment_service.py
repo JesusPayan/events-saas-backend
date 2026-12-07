@@ -115,7 +115,11 @@ def summary(appointment, *, payments=None, item=None):
     }
 
 
-def serialize_payment(p):
+def serialize_payment(p, *, refunds=None):
+    """``refunds``: reembolsos ya cargados de este pago (AGENDA-QA-01, reportes); ``None`` = consultarlos."""
+    if refunds is None:
+        refunds = db.session.scalars(select(AgendaPaymentRefund).where(
+            AgendaPaymentRefund.payment_id == p.id).order_by(AgendaPaymentRefund.id))
     return {
         "id": p.id, "appointment_id": p.appointment_id, "kind": p.kind, "method": p.method, "status": p.status,
         "amount": str(_q(p.amount)), "refunded_amount": str(_q(p.refunded_amount)),
@@ -125,8 +129,7 @@ def serialize_payment(p):
         "cancelled_at": engine._iso(p.cancelled_at) if p.cancelled_at else None, "cancel_reason": p.cancel_reason,
         "refunds": [{"id": r.id, "amount": str(_q(r.amount)), "reason": r.reason, "source": r.source,
                      "created_by": r.created_by, "created_at": engine._iso(r.created_at)}
-                    for r in db.session.scalars(select(AgendaPaymentRefund).where(
-                        AgendaPaymentRefund.payment_id == p.id).order_by(AgendaPaymentRefund.id))],
+                    for r in refunds],
     }
 
 
@@ -645,10 +648,19 @@ def report(tenant_id, *, date_from=None, date_to=None, branch_id=None, method=No
                               .limit(2000)).all()
     totals = {}
     items = []
+    # AGENDA-QA-01: clientes, conceptos y reembolsos por lotes (antes, varias consultas por cobro).
+    from app.services.agenda_booking_service import prefetch
+    preloaded = prefetch(list({a.id: a for _, a in rows}.values()))
+    refunds = {}
+    payment_ids = [p.id for p, _ in rows]
+    for i in range(0, len(payment_ids), 500):
+        for r in db.session.scalars(select(AgendaPaymentRefund).where(
+                AgendaPaymentRefund.payment_id.in_(payment_ids[i:i + 500])).order_by(AgendaPaymentRefund.id)):
+            refunds.setdefault(r.payment_id, []).append(r)
     for payment, appointment in rows:
         client = db.session.get(Client, appointment.client_id) if appointment.client_id else None
-        item = _item(appointment.id)
-        data = serialize_payment(payment)
+        item = preloaded["items"].get(appointment.id)
+        data = serialize_payment(payment, refunds=refunds.get(payment.id, []))
         data.update({"appointment_start_at": engine._iso(appointment.start_at), "branch_id": appointment.branch_id,
                      "service_name": item.service_name if item else None,
                      "client_name": " ".join(filter(None, [client.first_name, client.last_name])) if client else None})

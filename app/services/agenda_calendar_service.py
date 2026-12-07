@@ -74,8 +74,9 @@ def calendar_view(tenant_id, *, branch_id, date_from=None, date_to=None, include
             resource_ids.setdefault(appointment_id, []).append(resource_id)
     branches = {}
     items = []
+    preloaded = booking.prefetch(appointments)
     for a in appointments:
-        data = booking.serialize_appointment(a, branches=branches, now=now)
+        data = booking.serialize_appointment(a, branches=branches, now=now, preloaded=preloaded)
         data["resource_ids"] = sorted(resource_ids.get(a.id, []))
         data["can_move"] = a.status in booking.RESCHEDULABLE and not data["hold_expired"]
         items.append(data)

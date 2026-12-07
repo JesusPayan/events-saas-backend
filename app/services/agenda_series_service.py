@@ -175,11 +175,13 @@ def series_appointments(tenant_id, series_id, *, lock=False):
 
 def serialize_series(series, appointments, *, skipped=None, now=None):
     branches = {}
+    preloaded = booking.prefetch(list(appointments))  # AGENDA-QA-01
     data = {"id": series.id, "branch_id": series.branch_id, "client_id": series.client_id,
             "frequency": series.frequency, "occurrences": series.occurrences,
             "first_date": series.first_date.isoformat(), "local_time": series.local_time,
             "created_by": series.created_by, "created_at": engine._iso(series.created_at),
-            "appointments": [booking.serialize_appointment(a, branches=branches, now=now) for a in appointments]}
+            "appointments": [booking.serialize_appointment(a, branches=branches, now=now, preloaded=preloaded)
+                             for a in appointments]}
     if skipped is not None:
         data["skipped"] = skipped
     return data

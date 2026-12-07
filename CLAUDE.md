@@ -137,6 +137,12 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   factura se encola desde `mercadopago_service` en un `SAVEPOINT` (nunca rompe el pago) solo con la bandera
   `billing.cfdi`; timbra el cron `flask billing cfdi-run` sin bloqueos durante la llamada al PAC; datos del emisor solo
   por entorno, sin valores por defecto (no los inventes); la bitácora de datos fiscales nunca guarda valores.
+  Calidad (AGENDA-QA-01): serializar listas de citas con `agenda_booking_service.prefetch(rows)` y
+  `serialize_appointment(..., preloaded=...)` (nunca una consulta por cita; `tests/test_agenda_qa01_performance.py`
+  lo vigila). `tests/test_agenda_qa01_security.py` barre solo todas las rutas `/api/v1/agenda/*` del mapa de Flask: una
+  ruta nueva debe responder 401 sin sesión, 403 sin Agenda y 404 con ids de otra empresa. `flask e2e grant-agenda`
+  (`app/cli_e2e.py`) solo corre con `FLASK_ENV=test` y `crm_events_test`; no lo relajes. Operación, cron, variables y
+  staging en `docs/agenda/OPERACION-AGENDA.md`.
 - **Políticas decididas** (`docs/project/LAUNCH-FINDINGS-v1.4.0.md`): un reembolso o contracargo de suscripción no
   revoca el periodo pagado; solo MXN/USD, totales por moneda y sin tipo de cambio.
 
@@ -154,7 +160,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **851 passed** (con AGENDA-DASH-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **877 passed** (con AGENDA-QA-01). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.

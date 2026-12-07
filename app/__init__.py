@@ -421,6 +421,8 @@ def create_app(config_override=None):
     register_suite_cli(app)
     from app.cli_website import register_website_cli
     register_website_cli(app)
+    from app.cli_e2e import register_e2e_cli
+    register_e2e_cli(app)
     # ==============================================
     # 10. INICIALIZAR EXTENSIONES
     # ==============================================
