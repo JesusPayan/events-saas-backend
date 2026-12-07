@@ -66,4 +66,10 @@ FEATURE_FLAGS = (
      "Aplica en el servidor los módulos deshabilitados y los incluidos en el plan."),
     ("payments.mercadopago_connect", False,
      "PAY-01: las empresas pueden conectar su Mercado Pago y cobrar contratos en línea."),
+    ("suite.agenda", False,
+     "AGENDA-CORE-01: EasiAcc Agenda (vista previa) visible para empresas con suscripción de Agenda."),
+    ("agenda.whatsapp", False,
+     "AGENDA-NOTIF-01: avisos de citas por WhatsApp (Cloud API de Meta; requiere plantillas aprobadas)."),
+    ("billing.cfdi", False,
+     "CFDI-01: registrar y timbrar facturas de los cobros de suscripción (requiere PAC y datos del emisor)."),
 )

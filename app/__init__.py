@@ -220,6 +220,20 @@ def create_app(config_override=None):
                  'PAYMENTS_TOKEN_KEYS'):
         app.config[name] = os.getenv(name, '')
     app.config['MP_CONNECT_USE_PKCE'] = os.getenv('MP_CONNECT_USE_PKCE', '1').lower() in ('1', 'true', 'yes')
+    # AGENDA-NOTIF-01: llaves Fernet del enlace privado de las citas (para incluirlo en avisos) y adaptador de WhatsApp
+    # (disabled | memory | console | cloud_api). Sin llaves, los avisos no llevan enlace.
+    for name in ('AGENDA_LINK_KEYS', 'AGENDA_WHATSAPP_TOKEN', 'AGENDA_WHATSAPP_PHONE_NUMBER_ID'):
+        app.config[name] = os.getenv(name, '')
+    app.config['AGENDA_WHATSAPP_BACKEND'] = os.getenv('AGENDA_WHATSAPP_BACKEND', 'disabled').strip().lower()
+    app.config['AGENDA_WHATSAPP_API_VERSION'] = os.getenv('AGENDA_WHATSAPP_API_VERSION', 'v21.0')
+    # CFDI-01 (AGENDA-BILLING-01): facturas de los cobros de EasiAcc. PAC pendiente (D-11): ``disabled`` | ``fake``.
+    # Los datos del emisor, la clave de producto/unidad del SAT y la política de IVA los define el contador: sin valores
+    # por defecto (sin ellos no se timbra: ``issuer_not_configured``).
+    app.config['CFDI_PROVIDER'] = os.getenv('CFDI_PROVIDER', 'disabled').strip().lower()
+    for name in ('CFDI_ISSUER_RFC', 'CFDI_ISSUER_NAME', 'CFDI_ISSUER_REGIME', 'CFDI_ISSUER_POSTAL_CODE',
+                 'CFDI_PRODUCT_KEY', 'CFDI_UNIT_KEY', 'CFDI_PRICES_INCLUDE_TAX', 'CFDI_TAX_RATE',
+                 'CFDI_PAYMENT_FORM'):
+        app.config[name] = os.getenv(name, '').strip()
 
     # Operadores globales de la plataforma (IDs de usuario separados por coma).
     app.config['BILLING_OPERATOR_USER_IDS'] = _parse_id_list(
@@ -361,6 +375,8 @@ def create_app(config_override=None):
     )
     from app.api.billing_prices_admin import bp as billing_prices_admin_bp
     app.register_blueprint(billing_prices_admin_bp, url_prefix='/api/v1')
+    from app.api.billing_plans_admin import bp as billing_plans_admin_bp  # AGENDA-BILLING-01
+    app.register_blueprint(billing_plans_admin_bp, url_prefix='/api/v1')
     # ROLES-01 / CAT-01
     from app.api.platform import bp as platform_bp
     from app.api.catalog import bp as catalog_bp
@@ -376,8 +392,39 @@ def create_app(config_override=None):
     app.register_blueprint(website_bp, url_prefix='/api/v1')
     from app.api.public_site import bp as public_site_bp
     app.register_blueprint(public_site_bp)
+    # AGENDA-CORE-01: EasiAcc Suite (selector de apps y terminología)
+    from app.api.suite import bp as suite_bp
+    app.register_blueprint(suite_bp, url_prefix='/api/v1')
+    from app.api.agenda_branches import bp as agenda_branches_bp  # AGENDA-CORE-02
+    app.register_blueprint(agenda_branches_bp, url_prefix='/api/v1')
+    from app.api.agenda_catalog import bp as agenda_catalog_bp  # AGENDA-CATALOG-01
+    app.register_blueprint(agenda_catalog_bp, url_prefix='/api/v1')
+    from app.api.agenda_availability import bp as agenda_availability_bp  # AGENDA-BOOKING-01
+    app.register_blueprint(agenda_availability_bp, url_prefix='/api/v1')
+    from app.api.agenda_appointments import bp as agenda_appointments_bp  # AGENDA-BOOKING-02
+    app.register_blueprint(agenda_appointments_bp, url_prefix='/api/v1')
+    from app.api.agenda_calendar import bp as agenda_calendar_bp  # AGENDA-CALENDAR-01
+    app.register_blueprint(agenda_calendar_bp, url_prefix='/api/v1')
+    from app.api.agenda_records import bp as agenda_records_bp  # AGENDA-CALENDAR-02
+    app.register_blueprint(agenda_records_bp, url_prefix='/api/v1')
+    from app.api.agenda_public import bp as agenda_public_bp  # AGENDA-PUBLIC-01
+    app.register_blueprint(agenda_public_bp, url_prefix='/api/v1')
+    from app.api.agenda_payments import bp as agenda_payments_bp  # AGENDA-PAYMENTS-01
+    app.register_blueprint(agenda_payments_bp, url_prefix='/api/v1')
+    from app.api.agenda_notifications import bp as agenda_notifications_bp  # AGENDA-NOTIF-01
+    app.register_blueprint(agenda_notifications_bp, url_prefix='/api/v1')
+    from app.api.agenda_reports import bp as agenda_reports_bp  # AGENDA-DASH-01
+    app.register_blueprint(agenda_reports_bp, url_prefix='/api/v1')
+    from app.api.agenda_waitlist import bp as agenda_waitlist_bp  # AGENDA-WAITLIST-01
+    app.register_blueprint(agenda_waitlist_bp, url_prefix='/api/v1')
+    from app.api.agenda_commissions import bp as agenda_commissions_bp  # AGENDA-COMMISSIONS-01
+    app.register_blueprint(agenda_commissions_bp, url_prefix='/api/v1')
+    from app.cli_suite import register_suite_cli
+    register_suite_cli(app)
     from app.cli_website import register_website_cli
     register_website_cli(app)
+    from app.cli_e2e import register_e2e_cli
+    register_e2e_cli(app)
     # ==============================================
     # 10. INICIALIZAR EXTENSIONES
     # ==============================================
@@ -453,6 +500,9 @@ def create_app(config_override=None):
     app.config["WEBSITE_MAX_UPLOAD_MB"] = int(os.getenv("WEBSITE_MAX_UPLOAD_MB", "8"))
     app.config["TURNSTILE_SITE_KEY"] = os.getenv("TURNSTILE_SITE_KEY", "").strip()
     app.config["TURNSTILE_SECRET_KEY"] = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+    # AGENDA-PUBLIC-01: base de los enlaces públicos de reservas (por defecto FRONTEND_PUBLIC_URL + /reservar).
+    app.config["AGENDA_PUBLIC_BASE_URL"] = os.getenv("AGENDA_PUBLIC_BASE_URL", "").strip()
+    app.config["AGENDA_PUBLIC_MIN_FILL_SECONDS"] = int(os.getenv("AGENDA_PUBLIC_MIN_FILL_SECONDS", "3"))
     # ==============================================
     # 13. IMPORTAR BLUEPRINTS
     # ==============================================

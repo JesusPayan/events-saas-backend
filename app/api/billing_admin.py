@@ -55,7 +55,7 @@ def _int(value):
 
 
 def _response(sub):
-    return {'id': sub.id, 'tenant_id': sub.tenant_id, 'plan_price_id': sub.plan_price_id,
+    return {'id': sub.id, 'tenant_id': sub.tenant_id, 'plan_price_id': sub.plan_price_id, 'product_code': sub.product_code,
             'status': sub.status, 'current_period_start': sub.current_period_start.isoformat() if sub.current_period_start else None,
             'current_period_end': sub.current_period_end.isoformat() if sub.current_period_end else None}
 

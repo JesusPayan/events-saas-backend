@@ -15,6 +15,8 @@ class BillingPlan(db.Model):
     name = db.Column(db.String(120), nullable=False)
     description = db.Column(db.Text)
     active = db.Column(db.Boolean, nullable=False, default=True)
+    # AGENDA-CORE-01: aplicación de EasiAcc Suite a la que pertenece el plan (``suite_registry``).
+    product_code = db.Column(db.String(30), nullable=False, default="events", server_default="events")
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
 
 
@@ -53,6 +55,8 @@ class TenantSubscription(db.Model):
     id = db.Column(db.BigInteger().with_variant(db.Integer, "sqlite"), primary_key=True, autoincrement=True)
     tenant_id = db.Column(db.BigInteger, db.ForeignKey("tenants.id"), nullable=False)
     plan_price_id = db.Column(db.BigInteger, db.ForeignKey("billing_plan_prices.id"), nullable=False)
+    # AGENDA-CORE-01: copia del ``product_code`` del plan; una suscripción vigente por (empresa, producto).
+    product_code = db.Column(db.String(30), nullable=False, default="events", server_default="events")
     status = db.Column(db.String(20), nullable=False, default="trialing")
     current_period_start = db.Column(db.DateTime)
     current_period_end = db.Column(db.DateTime)
@@ -69,6 +73,7 @@ class TenantSubscription(db.Model):
         CheckConstraint("status IN ('incomplete','trialing','active','past_due','paused','canceled','expired')", name="ck_tenant_subscription_status"),
         CheckConstraint("current_period_end IS NULL OR current_period_start IS NULL OR current_period_end > current_period_start", name="ck_tenant_subscription_period"),
         db.Index("ix_tenant_subscriptions_tenant_status", "tenant_id", "status"),
+        db.Index("ix_tenant_subscriptions_tenant_product", "tenant_id", "product_code", "status"),
     )
 
 

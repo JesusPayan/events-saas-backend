@@ -1,6 +1,7 @@
 # Estado del proyecto — EasiAcc Events
 
-Fecha: 2026-12-03 · Rama base: `development` · Versiones publicadas: **backend v1.7.0**, **frontend v1.7.0** (tags en `master`; S5 del roadmap).
+Fecha: 2026-12-07 · Rama base: `development` · Versión en release: **backend v1.8.0**, **frontend v1.8.0** (EasiAcc Suite y
+EasiAcc Agenda, apagada con `suite.agenda`); anterior publicada: v1.7.0.
 
 **Estado: LISTO PARA STAGING · NO LISTO PARA PRODUCCIÓN.** El código está validado; faltan infraestructura,
 configuraciones externas, CFDI y revisiones legales (ver §4).
@@ -9,12 +10,13 @@ configuraciones externas, CFDI y revisiones legales (ver §4).
 
 | Verificación | Resultado |
 |---|---|
-| Backend `pytest` (MySQL 8.0 + API de pruebas en :5001) | **482 pasan** |
-| Migraciones | Solo aditivas; cada una con upgrade → downgrade → upgrade; cabeza única `c15000000001`; `flask db check` limpio (también en la CI) |
-| `pip-audit -r requirements.txt` | Sin vulnerabilidades conocidas (2026-12-02) |
-| Frontend `npm test` / build de producción | **53 pasan** / compila (única advertencia conocida, ver §5) |
-| `npm audit --omit=dev` (dependencias que se despliegan) | 0 vulnerabilidades (2026-12-02) |
+| Backend `pytest` (MySQL 8.0 + API de pruebas en :5001) | **892 pasan** (2026-12-07, `development` con todo fusionado) |
+| Migraciones | Solo aditivas; cada una con upgrade → downgrade → upgrade; cadena `c32 → c18 → c32` sin errores; cabeza única `c32000000001`; `flask db check` limpio |
+| `pip-audit -r requirements.txt` | Sin vulnerabilidades conocidas (2026-12-07) |
+| Frontend `npm test` / build de producción | **156 pasan** / compila (única advertencia conocida, ver §5) |
+| `npm audit --omit=dev` (dependencias que se despliegan) | 0 vulnerabilidades (2026-12-07) |
 | Playwright E2E-04 (kits, listas, cotización por enlace, pipeline) | 3/3 pasan; 9/9 con 3 repeticiones, contra `crm_events_test` |
+| Playwright E2E de Agenda y regresión de Events (AGENDA-QA-01) | Ver `docs/agenda/AGENDA-QA-01.md` (la única falla requiere Mailpit) |
 | CI en `development` y `master` | Backend (pytest MySQL + regresión de seguridad de contratos) y frontend en verde |
 
 ## 2. Funcionalidades
@@ -43,7 +45,14 @@ Leyenda: **D** desarrollada · **V** validada con pruebas automatizadas y/o nave
 | Suscripciones con Mercado Pago | D · V · **S** | Cobro real en sandbox verificado (2026-11-22). **Webhook pendiente de validar** con URL fija |
 | Plan Gratuito y límites por plan | D · V | Activar `BILLING_ENFORCE_ENTITLEMENTS=true` tras sembrar el catálogo |
 | Administración de empresas (desactivar, archivar, restaurar) | D · V | |
-| CFDI de los cobros de EasiAcc (CFDI-01) | — | **Requisito de lanzamiento**; espera PAC, datos fiscales y credenciales |
+| CFDI de los cobros de EasiAcc (CFDI-01) | D (base) | **Requisito de lanzamiento**; base lista (`billing.cfdi` apagada), espera PAC (D-11) y datos fiscales |
+| EasiAcc Suite: selector de apps, productos y terminología (AGENDA-CORE-01) | D · V | Bandera `suite.agenda` **apagada** |
+| EasiAcc Agenda: sucursales, servicios, profesionales, disponibilidad, citas, calendario, series | D · V | Sin planes con precio (D-09) |
+| Agenda: página pública de reservas y políticas del negocio | D · V | Aviso de privacidad del negocio; **pendiente revisión legal** |
+| Agenda: cobros de citas y anticipos con Mercado Pago | D · V | Anticipos en línea dependen de PAY-01 (apagado) |
+| Agenda: avisos por correo; WhatsApp | D · V | WhatsApp apagado (`agenda.whatsapp`, plantillas pendientes) |
+| Agenda: tablero, reportes CSV, lista de espera, comisiones | D · V | |
+| Panel instalable (PWA) | D · V | Solo página «Sin conexión»; no funciona sin red a propósito |
 | Despliegue opción A (Linode) | D · V (local) | **P pendiente**: no hay recursos creados |
 
 ## 3. Registro de riesgos
