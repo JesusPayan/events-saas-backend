@@ -125,6 +125,14 @@ Los PR citados son del repositorio backend salvo que se indique `frontend#`.
   |/book]]` con `agenda.read|create|update`, auditados (`agenda.waitlist.*`). Sin avisos automáticos al cliente.
   `flask agenda expire-holds` también vence las entradas cuyo rango ya pasó. Ver `docs/agenda/AGENDA-WAITLIST-01.md`.
 - Migración aditiva `c31000000001`: tabla `agenda_waitlist_entries`.
+- **Comisiones de profesionales de Agenda** (AGENDA-COMMISSIONS-01, backlog P1): reglas por profesional y/o servicio
+  (porcentaje del precio o monto fijo; la más específica gana), comisión congelada por partida al completar la cita
+  (base = precio fijado al reservar; en un `SAVEPOINT` que nunca impide completar), generación de faltantes por periodo
+  y liquidaciones con anulación por motivo. Endpoints `/agenda/commission-rules`, `/agenda/commissions[/sync]` y
+  `/agenda/commission-settlements[/{id}[/void]]` con `agenda.commissions.manage`, auditados. EasiAcc no mueve dinero.
+  Ver `docs/agenda/AGENDA-COMMISSIONS-01.md`.
+- Migración aditiva `c32000000001`: tablas `agenda_commission_rules`, `agenda_commissions` y
+  `agenda_commission_settlements`.
 - Migración aditiva `c29000000001`: tablas `agenda_notification_settings` y `agenda_notifications`; columnas
   `public_token_enc` y `whatsapp_opt_in_at` en `agenda_appointments`. Variables nuevas: `AGENDA_LINK_KEYS`,
   `AGENDA_WHATSAPP_BACKEND`, `AGENDA_WHATSAPP_TOKEN`, `AGENDA_WHATSAPP_PHONE_NUMBER_ID`, `AGENDA_WHATSAPP_API_VERSION`.

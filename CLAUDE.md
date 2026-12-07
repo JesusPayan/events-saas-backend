@@ -37,7 +37,7 @@ app/
   api/                   blueprints por dominio (auth, clients, events, quotes, contracts, inventory_*, catalog, platform, modules, billing…)
   services/              lógica de negocio (una función por caso de uso; las rutas son delgadas)
   models/                modelos SQLAlchemy por dominio
-migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 → c23000000001 → c24000000001 → c25000000001 → c26000000001 → c27000000001 → c28000000001 → c29000000001 → c30000000001 → c31000000001 (head)
+migrations/versions/     cadena Alembic … → c09000000001 → c10000000001 → c11000000001 → c12000000001 → c13000000001 → c14000000001 → c15000000001 → c16000000001 → c17000000001 → c18000000001 → c19000000001 → c20000000001 → c21000000001 → c22000000001 → c23000000001 → c24000000001 → c25000000001 → c26000000001 → c27000000001 → c28000000001 → c29000000001 → c30000000001 → c31000000001 → c32000000001 (head)
 scripts/                 seeds de permisos/planes, grant_platform_owner, conciliación Mercado Pago
 tests/                   pytest (unitarias en SQLite en memoria + integración contra MySQL y API en :5001)
 docs/                    arquitectura, API, seguridad, operación, QA, producto, releases
@@ -131,6 +131,9 @@ docs/                    arquitectura, API, seguridad, operación, QA, producto,
   Lista de espera (AGENDA-WAITLIST-01) en `agenda_waitlist_service` + `app/api/agenda_waitlist.py`: los horarios que
   encajan salen del motor de disponibilidad y agendar pasa por `booking.create_appointment` (nunca otra ruta de
   reserva); sin avisos automáticos al cliente; el vencimiento corre en `flask agenda expire-holds`.
+  Comisiones (AGENDA-COMMISSIONS-01) en `agenda_commission_service` + `app/api/agenda_commissions.py`: se generan solo
+  al completar (`booking._history` → `on_completed`, en `SAVEPOINT`) y quedan congeladas (una por partida); liquidar
+  bloquea las pendientes `FOR UPDATE`; anular con motivo, nada se borra. No son comisiones de promotores (fuera de alcance).
   Planes y CFDI (AGENDA-BILLING-01): `plan_admin_service` + `app/api/billing_plans_admin.py` (plataforma): planes nuevos
   inactivos y sin precio; límites inmutables si el plan tiene suscripciones; primer precio por moneda/periodo y luego
   `reprice`. **No siembres precios** (D-09). CFDI-01 base en `cfdi_service` (+ `sat_catalogs`, `cfdi_provider`): la

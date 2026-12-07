@@ -192,6 +192,11 @@ def _history(appointment, event, to_status, actor_id, *, from_status=None, reaso
     # AGENDA-NOTIF-01: todo cambio de la cita pasa por aquí; se encola el aviso al cliente en la misma transacción.
     from app.services.agenda_notification_service import on_history
     on_history(appointment, event, from_status, to_status, details)
+    if to_status == "completed" and from_status != "completed":
+        # AGENDA-COMMISSIONS-01: la comisión se congela al completar (en un SAVEPOINT; nunca impide completar).
+        from app.services.agenda_commission_service import on_completed
+        db.session.flush()
+        on_completed(appointment)
 
 
 def _set_resources(appointment, resources):
