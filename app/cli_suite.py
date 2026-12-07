@@ -18,9 +18,10 @@ def register_suite_cli(app):
 
     @agenda.command("expire-holds")
     def expire_holds():
-        """Marca como vencidos los apartados de pago cuyo plazo terminó (idempotente; cron cada minuto)."""
+        """Vence apartados de pago cuyo plazo terminó y entradas de la lista de espera cuyo rango pasó (idempotente; cron)."""
         from app.services.agenda_booking_service import expire_holds as run
-        click.echo(f"Apartados vencidos: {run()}")
+        from app.services.agenda_waitlist_service import expire as expire_waitlist
+        click.echo(f"Apartados vencidos: {run()} · lista de espera vencida: {expire_waitlist()}")
 
     @agenda.command("reconcile-payments")
     def reconcile_payments():

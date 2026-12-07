@@ -3960,6 +3960,93 @@
             }
           }
         }
+      },
+      "AgendaWaitlistEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "booked",
+              "canceled",
+              "expired"
+            ]
+          },
+          "branch": {
+            "type": "object"
+          },
+          "service": {
+            "type": "object"
+          },
+          "variant": {
+            "type": "object",
+            "nullable": true
+          },
+          "professional": {
+            "type": "object",
+            "nullable": true
+          },
+          "client": {
+            "type": "object",
+            "description": "id, name, phone, email"
+          },
+          "date_from": {
+            "type": "string",
+            "format": "date"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date"
+          },
+          "time_from": {
+            "type": "string",
+            "nullable": true,
+            "example": "10:00"
+          },
+          "time_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "weekdays": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "appointment_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "contacted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "close_reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "closed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "parameters": {
@@ -18003,6 +18090,679 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/agenda/waitlist": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Lista de espera",
+        "description": "Entradas de la empresa en orden de llegada. `status`: `waiting` (por defecto), `booked`, `canceled`, `expired` o `all`; filtros `branch_id`, `service_id`, `client_id` y `q` (nombre, teléfono o correo del cliente). Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "422": {
+            "description": "`invalid_status`, `invalid_id`"
+          },
+          "200": {
+            "description": "`items` y `truncated` (máx. 200)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Agregar a la lista de espera",
+        "description": "Cliente existente (`client_id`) o nuevo (`client`). Rango de fechas de hasta 90 días; horas en hora local de la sucursal; `weekdays` 0 = lunes. Máximo 10 entradas en espera por cliente y una por sucursal y servicio. Auditado. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `service_not_found`, `professional_not_found`, `client_not_found`"
+          },
+          "409": {
+            "description": "`branch_inactive`, `service_inactive`, `service_not_offered_in_branch`, `professional_not_eligible`, `waitlist_duplicate` (con `entry_id`), `waitlist_limit_reached`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_date`, `invalid_range`, `range_too_long` (90 días), `date_in_past`, `invalid_time`, `invalid_time_range`, `invalid_weekdays`, `client_required`"
+          },
+          "201": {
+            "description": "Entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaWaitlistEntry"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "branch_id",
+                  "service_id",
+                  "date_from",
+                  "date_to"
+                ],
+                "properties": {
+                  "branch_id": {
+                    "type": "integer"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "variant_id": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "client_id": {
+                    "type": "integer"
+                  },
+                  "client": {
+                    "type": "object",
+                    "description": "Cliente nuevo: first_name, last_name, phone, email (uno de client_id o client)"
+                  },
+                  "date_from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "date_to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "time_from": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "time_to": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "nullable": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "minItems": 1,
+                    "maxItems": 7
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "nullable": true
+                  },
+                  "professional_id": {
+                    "type": "integer",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/waitlist/{entry_id}": {
+      "parameters": [
+        {
+          "name": "entry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Entrada de la lista de espera",
+        "description": "Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "200": {
+            "description": "Entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaWaitlistEntry"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      },
+      "patch": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Modificar entrada",
+        "description": "Solo entradas en espera: profesional, fechas, horas, días y notas. Auditado. Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "409": {
+            "description": "`waitlist_entry_closed` (con `entry_status`), `professional_not_eligible`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_date`, `invalid_range`, `range_too_long` (90 días), `date_in_past`, `invalid_time`, `invalid_time_range`, `invalid_weekdays`, `client_required`"
+          },
+          "200": {
+            "description": "Entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaWaitlistEntry"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "date_from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "date_to": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "time_from": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "time_to": {
+                    "type": "string",
+                    "nullable": true,
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "nullable": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "minItems": 1,
+                    "maxItems": 7
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "nullable": true
+                  },
+                  "professional_id": {
+                    "type": "integer",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/waitlist/{entry_id}/contacted": {
+      "parameters": [
+        {
+          "name": "entry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Marcar como contactado",
+        "description": "Registra que el negocio contactó al cliente (EasiAcc no le envía avisos). Cuerpo `{}`. Auditado. Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "409": {
+            "description": "`waitlist_entry_closed`"
+          },
+          "422": {
+            "description": "`invalid_fields`"
+          },
+          "200": {
+            "description": "Entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaWaitlistEntry"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/waitlist/{entry_id}/cancel": {
+      "parameters": [
+        {
+          "name": "entry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Sacar de la lista de espera",
+        "description": "Motivo obligatorio (3 a 300). Auditado. Permiso `agenda.update`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "409": {
+            "description": "`waitlist_entry_closed`"
+          },
+          "422": {
+            "description": "`required_field`, `invalid_fields`"
+          },
+          "200": {
+            "description": "Entrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaWaitlistEntry"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "reason"
+                ],
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/waitlist/{entry_id}/matches": {
+      "parameters": [
+        {
+          "name": "entry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Horarios que encajan",
+        "description": "Horarios libres hoy (mismo motor de disponibilidad del panel) dentro del rango, días y horas de la entrada; hasta 14 días desde `from` (por defecto, el primer día vigente). `more` indica si el rango sigue. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "409": {
+            "description": "`waitlist_entry_closed`"
+          },
+          "422": {
+            "description": "`invalid_date`"
+          },
+          "200": {
+            "description": "`entry_id`, `timezone`, `from`, `to`, `more` y `days` (con `slots` como en disponibilidad)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/agenda/waitlist/{entry_id}/book": {
+      "parameters": [
+        {
+          "name": "entry_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Agendar desde la lista de espera",
+        "description": "Crea la cita con el motor de reservas (mismos bloqueos; si el horario ya no está libre, `slot_unavailable` y la entrada sigue en espera) y cierra la entrada como `booked`. Acepta `Idempotency-Key`. Permiso `agenda.create`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "400": {
+            "description": "`invalid_idempotency_key`"
+          },
+          "404": {
+            "description": "`waitlist_entry_not_found`"
+          },
+          "409": {
+            "description": "`waitlist_entry_closed`, `outside_waitlist_window`, `professional_mismatch`, `slot_unavailable`, `booking_busy_retry`, `idempotency_key_conflict`, `idempotency_retry_required`"
+          },
+          "422": {
+            "description": "`invalid_fields`, `invalid_start_at`, `invalid_status`"
+          },
+          "201": {
+            "description": "`entry` y `appointment`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "start_at"
+                ],
+                "properties": {
+                  "start_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "professional_id": {
+                    "type": "integer"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "confirmed",
+                      "pending_confirmation"
+                    ]
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agenda/appointments/{appointment_id}/waitlist-candidates": {
+      "parameters": [
+        {
+          "name": "appointment_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Clientes en espera para el horario de una cita",
+        "description": "Entradas en espera de la misma sucursal y servicio (profesional indistinto o el de la cita) cuyo rango, días y horas incluyen el inicio de la cita, en orden de llegada; excluye al cliente de la cita. `slot_free` dice si la cita ya no ocupa el horario. Permiso `agenda.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`appointment_not_found`"
+          },
+          "200": {
+            "description": "`appointment_id`, `slot_free` e `items`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
       }
     }
   }
