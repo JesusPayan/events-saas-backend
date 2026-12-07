@@ -163,7 +163,7 @@ flask --app app:create_app db upgrade
 flask --app app:create_app run --port 5001 &   # en otra terminal
 python -m pytest -q -p no:cacheprovider
 ```
-- Estado de referencia: **877 passed** (con AGENDA-QA-01). No reportes una prueba como aprobada sin ejecutarla.
+- Estado de referencia: **892 passed** (con AGENDA-WAITLIST-01 y AGENDA-COMMISSIONS-01). No reportes una prueba como aprobada sin ejecutarla.
 - Pruebas en SQLite: las PK `BigInteger` necesitan `.with_variant(Integer, "sqlite")`.
 - `tests/conftest.py` da a las organizaciones de prueba todos los módulos salvo en pruebas marcadas `mod01`.
 - Migraciones: solo aditivas; probar `upgrade → downgrade → upgrade` en la base de pruebas.
