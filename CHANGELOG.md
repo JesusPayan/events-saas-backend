@@ -4,7 +4,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 La versión técnica **1.1.0** corresponde al lanzamiento comercial **EasiAcc Events 1.0**.
 Los PR citados son del repositorio backend salvo que se indique `frontend#`.
 
-## [Unreleased]
+## [1.8.0] — 2026-12-07
+
+**EasiAcc Suite y EasiAcc Agenda** (Sprints 1–14 y P1: lista de espera, comisiones). Agenda queda **apagada** con la
+bandera `suite.agenda` (y además requiere una suscripción de Agenda; no hay planes con precio: D-09). Migraciones
+aditivas `c19000000001` → `c32000000001` (ver `docs/operations/MIGRATION-v1.8.0.md`). Compatible con el frontend
+v1.8.0. Events no cambia su contrato de API; las suscripciones existentes se tratan como de Events.
 
 ### Agregado
 - **EasiAcc Suite — núcleo** (AGENDA-CORE-01, Sprint 1 de EasiAcc Agenda; ADR-001 y ADR-002): catálogo de
