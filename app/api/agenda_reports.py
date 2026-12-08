@@ -12,6 +12,7 @@ from flask import Blueprint, Response, g, jsonify, request
 from app.extensions import db
 from app.security import tenant_permission
 from app.services import agenda_dashboard_service as svc
+from app.services import agenda_reports_service as reports
 from app.services.branch_service import BranchError
 from app.services.inventory_csv_export import build_csv
 from app.services.inventory_excel_export import build_excel
@@ -95,3 +96,38 @@ def payments_xlsx():
     except BranchError as exc:
         return _error(exc)
     return _xlsx(rows, svc.PAYMENT_COLUMNS, filename, "Cobros", PAYMENT_NUMBERS)
+
+
+# ------------------------------------------------------------------------------------------------ AGENDA-REPORTS-01
+# Reportes avanzados: asistencia, clientes, demanda e ingresos (``agenda.reports.read``) y la tabla principal de cada
+# uno en CSV o Excel (``agenda.reports.export``). Rutas literales (sin convertidores) para OpenAPI y la barrida QA-01.
+
+def _advanced(kind):
+    def view():
+        try:
+            return jsonify(reports.REPORTS[kind](g.tenant_id, request.args)), 200
+        except BranchError as exc:
+            return _error(exc)
+    return view
+
+
+def _advanced_export(kind, fmt):
+    def view():
+        try:
+            rows, spec, name = reports.export(kind, g.tenant_id, request.args)
+        except BranchError as exc:
+            return _error(exc)
+        if fmt == "csv":
+            return _csv(rows, spec["columns"], f"{name}.csv")
+        return _xlsx(rows, spec["columns"], f"{name}.xlsx", spec["sheet"], spec["numbers"])
+    return view
+
+
+for _kind in reports.REPORTS:
+    bp.add_url_rule(f"/agenda/reports/{_kind}", f"report_{_kind}",
+                    tenant_permission("agenda.reports.read")(require_app("agenda")(_advanced(_kind))),
+                    methods=["GET"])
+    for _fmt in ("csv", "xlsx"):
+        bp.add_url_rule(f"/agenda/reports/{_kind}.{_fmt}", f"report_{_kind}_{_fmt}",
+                        tenant_permission("agenda.reports.export")(require_app("agenda")(_advanced_export(_kind, _fmt))),
+                        methods=["GET"])

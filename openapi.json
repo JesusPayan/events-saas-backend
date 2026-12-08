@@ -4198,6 +4198,510 @@
             "description": "solo en el detalle"
           }
         }
+      },
+      "AgendaAttendanceReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "branch_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "service",
+              "branch"
+            ]
+          },
+          "previous_period": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "booked": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "no_show": {
+                  "type": "integer"
+                },
+                "canceled": {
+                  "type": "integer"
+                },
+                "no_show_rate": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "cancel_rate": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "previous": {
+                  "type": "object",
+                  "properties": {
+                    "no_show_rate": {
+                      "type": "number",
+                      "nullable": true
+                    },
+                    "cancel_rate": {
+                      "type": "number",
+                      "nullable": true
+                    }
+                  }
+                },
+                "no_show_change_pts": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "cancel_change_pts": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "total": {
+            "type": "object",
+            "properties": {
+              "booked": {
+                "type": "integer"
+              },
+              "completed": {
+                "type": "integer"
+              },
+              "no_show": {
+                "type": "integer"
+              },
+              "canceled": {
+                "type": "integer"
+              },
+              "no_show_rate": {
+                "type": "number",
+                "nullable": true
+              },
+              "cancel_rate": {
+                "type": "number",
+                "nullable": true
+              },
+              "previous": {
+                "type": "object",
+                "properties": {
+                  "no_show_rate": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "cancel_rate": {
+                    "type": "number",
+                    "nullable": true
+                  }
+                }
+              },
+              "no_show_change_pts": {
+                "type": "number",
+                "nullable": true
+              },
+              "cancel_change_pts": {
+                "type": "number",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "AgendaClientsReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "branch_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "attended": {
+            "type": "integer"
+          },
+          "new": {
+            "type": "integer"
+          },
+          "recurring": {
+            "type": "integer"
+          },
+          "visits": {
+            "type": "integer"
+          },
+          "visits_per_client": {
+            "type": "number",
+            "nullable": true
+          },
+          "retention": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "days": {
+                  "type": "integer",
+                  "enum": [
+                    30,
+                    60,
+                    90
+                  ]
+                },
+                "eligible": {
+                  "type": "integer"
+                },
+                "returned": {
+                  "type": "integer"
+                },
+                "rate": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "inactive_days": {
+            "type": "integer"
+          },
+          "lost_more": {
+            "type": "boolean"
+          },
+          "lost": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "client_id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "last_visit": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "days_since": {
+                  "type": "integer"
+                },
+                "visits": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AgendaDemandReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "branch_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6,
+                  "description": "0 = lunes"
+                },
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "booked_minutes": {
+                  "type": "integer"
+                },
+                "available_minutes": {
+                  "type": "integer"
+                },
+                "occupancy": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "by_weekday": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer"
+                },
+                "days_in_period": {
+                  "type": "integer"
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "booked_minutes": {
+                  "type": "integer"
+                },
+                "available_minutes": {
+                  "type": "integer"
+                },
+                "occupancy": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "by_hour": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hour": {
+                  "type": "integer"
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "booked_minutes": {
+                  "type": "integer"
+                },
+                "available_minutes": {
+                  "type": "integer"
+                },
+                "occupancy": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "peaks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "weekday": {
+                  "type": "integer"
+                },
+                "hour": {
+                  "type": "integer"
+                },
+                "appointments": {
+                  "type": "integer"
+                },
+                "booked_minutes": {
+                  "type": "integer"
+                },
+                "available_minutes": {
+                  "type": "integer"
+                },
+                "occupancy": {
+                  "type": "number",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "hours": {
+            "type": "object",
+            "properties": {
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer"
+              }
+            },
+            "nullable": true
+          }
+        }
+      },
+      "AgendaRevenueReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "branch_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "professional_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "group_by": {
+            "type": "string",
+            "enum": [
+              "professional",
+              "service"
+            ]
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "share_pct": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "currency": {
+                  "type": "string"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "attended_value": {
+                  "type": "string",
+                  "example": "200.00"
+                },
+                "average_ticket": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "collected_net": {
+                  "type": "string",
+                  "example": "200.00"
+                },
+                "commissions": {
+                  "type": "string",
+                  "example": "200.00"
+                }
+              }
+            }
+          },
+          "totals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "completed": {
+                  "type": "integer"
+                },
+                "attended_value": {
+                  "type": "string",
+                  "example": "200.00"
+                },
+                "average_ticket": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "collected_net": {
+                  "type": "string",
+                  "example": "200.00"
+                },
+                "commissions": {
+                  "type": "string",
+                  "example": "200.00"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "parameters": {
@@ -17653,6 +18157,1087 @@
           },
           "422": {
             "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62), `export_too_large`"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/attendance": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de asistencia",
+        "description": "AGENDA-REPORTS-01. Inasistencias y cancelaciones por profesional, servicio o sucursal, contra el periodo anterior (cambio en puntos porcentuales). Mismos filtros y periodo (máximo 62 días) que el tablero. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service",
+                "branch"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Reporte de asistencia",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaAttendanceReport"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/attendance.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de asistencia (CSV)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en CSV, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service",
+                "branch"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/attendance.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de asistencia (Excel)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en Excel, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service",
+                "branch"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/clients": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de clientes",
+        "description": "AGENDA-REPORTS-01. Clientes atendidos nuevos y recurrentes, visitas por cliente, retención a 30/60/90 días (solo clientes cuya ventana ya terminó) y clientes que dejaron de venir (independiente del periodo; máximo 200). Mismos filtros y periodo (máximo 62 días) que el tablero. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "inactive_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 365,
+              "default": 60
+            },
+            "description": "Días sin cita atendida para considerar que un cliente dejó de venir"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number` (también `inactive_days` fuera de 30–365), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Reporte de clientes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaClientsReport"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/clients.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de clientes (CSV)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en CSV, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "inactive_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 365,
+              "default": 60
+            },
+            "description": "Días sin cita atendida para considerar que un cliente dejó de venir"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number` (también `inactive_days` fuera de 30–365), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/clients.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de clientes (Excel)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en Excel, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "inactive_days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 30,
+              "maximum": 365,
+              "default": 60
+            },
+            "description": "Días sin cita atendida para considerar que un cliente dejó de venir"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number` (también `inactive_days` fuera de 30–365), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/demand": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de demanda",
+        "description": "AGENDA-REPORTS-01. Mapa de calor por día de la semana y hora local: citas agendadas, minutos reservados, minutos de trabajo disponibles (horario efectivo − bloqueos) y ocupación; totales por día y por hora y las 5 celdas con más citas. Mismos filtros y periodo (máximo 62 días) que el tablero. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Reporte de demanda",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaDemandReport"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/demand.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de demanda (CSV)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en CSV, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/demand.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de demanda (Excel)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en Excel, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo Excel",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/revenue": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de ingresos",
+        "description": "AGENDA-REPORTS-01. Por profesional o servicio y moneda: citas atendidas, valor atendido (precio congelado), ticket promedio, cobrado neto (criterio de caja) y comisiones generadas en el periodo; sin conversión de moneda. Mismos filtros y periodo (máximo 62 días) que el tablero. Permiso `agenda.reports.read`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Reporte de ingresos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgendaRevenueReport"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/revenue.csv": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de ingresos (CSV)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en CSV, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
+          },
+          "200": {
+            "description": "Archivo CSV",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "x-documentation-status": "route-confirmed-contract-confirmed"
+      }
+    },
+    "/api/v1/agenda/reports/revenue.xlsx": {
+      "get": {
+        "tags": [
+          "EasiAcc Agenda"
+        ],
+        "summary": "Reporte de ingresos (Excel)",
+        "description": "AGENDA-REPORTS-01. Tabla principal del reporte en Excel, con los mismos filtros. Permiso `agenda.reports.export`.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "tenantHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local inicial (por defecto: 29 días antes de `to`)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Fecha local final (por defecto: hoy en la zona de la empresa o sucursal)"
+          },
+          {
+            "name": "branch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Sucursal (usa su zona horaria)"
+          },
+          {
+            "name": "professional_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Profesional"
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "professional",
+                "service"
+              ],
+              "default": "professional"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "No autenticado"
+          },
+          "403": {
+            "description": "`forbidden`, `app_access_denied` (con `app` y `reason`)"
+          },
+          "404": {
+            "description": "`branch_not_found`, `professional_not_found`"
+          },
+          "422": {
+            "description": "`invalid_group_by` (con `allowed`), `invalid_number`, `invalid_date`, `invalid_date_range`, `date_range_too_long` (con `max_days`: 62)"
           },
           "200": {
             "description": "Archivo Excel",
